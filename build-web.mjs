@@ -11,7 +11,7 @@ for(const [name,path] of Object.entries(vendor))copyFileSync('node_modules/'+pat
 for(const name of ['accord.wasm','setup.html','setup.js','style.css','studio.css','evidence.json','rounding-evidence.json'])copyFileSync(name,dir+name)
 const read=name=>readFileSync(name,'utf8')
 const emit=(name,str)=>writeFileSync(dir+name.replace('.mjs','.js'),str.replaceAll('.mjs','.js'))
-for(const name of ['index.html','model.mjs','report.mjs','wallet.mjs','app.mjs'])emit(name,read(name).replace('/wallet.js','/varial.js').replace('<html lang="en">','<html lang="en" data-hosted="true">'))
+for(const name of ['index.html','model.mjs','evidence.mjs','report.mjs','wallet.mjs','app.mjs'])emit(name,read(name).replace('/wallet.js','/varial.js').replace('<html lang="en">','<html lang="en" data-hosted="true">'))
 const hash=createHash('sha256').update(readFileSync('accord.wasm')).digest('hex')
 const recovery=read('recover.mjs')
 const pure=recovery.slice(recovery.indexOf('function cents')).replace('Buffer.from(inst.executable.wasmHash.value).toString("hex")','Array.from(inst.executable.wasmHash.value,b=>b.toString(16).padStart(2,"0")).join("")')

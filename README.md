@@ -1,4 +1,4 @@
-# ACCORD 0.8 · Procurement settlement on Stellar
+# ACCORD 0.9 · Procurement settlement on Stellar
 
 A hospital orders gloves. The shipment arrives with only 90 days of shelf life remaining. Should the supplier receive full payment?
 
@@ -6,7 +6,25 @@ In this illustrative order, both sides agreed to 65% at 90 days. On 4,500 of acc
 
 [Open ACCORD](https://accord-stellar-desk.hummingchinchilla8.chatgpt.site/#orders) · [Verify a settlement](https://accord-stellar-desk.hummingchinchilla8.chatgpt.site/#proof)
 
-## Three-account wallet run
+## Three-account wallet run · USDC
+
+The buyer funded 10 test USDC. Nine of ten gloves arrived, including one disputed unit. Eight accepted units earned 65% each under the shelf-life rule. Confirmation paid 5.20 to the supplier and returned 3.80 to the buyer. Arbitration split the last 1.00 into 0.30 and 0.70. Final balances were **5.50 paid, 4.50 refunded, zero held**.
+
+[Seven transactions](ACCORD-USDC-receipt.md) · [USDC settlement data](ACCORD-USDC-evidence.json) · v0.8, before file evidence
+
+## Inspection evidence in 0.9
+
+At inspection, choose up to eight photos or PDFs. At confirmation, the supplier can attach counter-evidence before accepting the split. Confirmation releases uncontested amounts. If the split is wrong, stop before confirming. Counter-evidence alone cannot create a dispute or freeze a payment.
+
+Keep originals private and share them directly with the reviewer alongside the order ID and evidence transaction hash. Open the order, expand **Verify files against a Stellar receipt**, paste that hash and select the original set. The app checks a successful Horizon testnet transaction, its hash, source account, order key and fingerprint. Testnet history may expire. The PDF and JSON carry locally saved evidence references. Reopening by contract alone requires the transaction hashes separately.
+
+One file uses SHA-256 of its bytes. For multiple distinct files, sort the lowercase SHA-256 hex strings, join with LF, prefix with `ACCORD/1\n` (one LF after 1), and SHA-256 the UTF-8 result. Names and file order are ignored. Use synthetic files only. Public hashes can reveal whether someone has a matching file.
+
+The buyer and supplier each sign a separate Stellar Manage Data transaction with key `AC:` plus the contract ID and a 32-byte value. A new entry increases the account reserve. Its owner can replace or remove it. Keep the historical transaction ID. The entry can survive cancelled settlement and can be signed independently of inspection. The unchanged Soroban contract does not require evidence or judge physical accuracy. A receipt proves an account committed those bytes for an order, without proving when the goods arrived or that the arbitrator reviewed them.
+
+[Evidence test run](evidence-run.json) used disposable signers and fixed 32-byte test values on Stellar Testnet. Run `node verify-evidence-run.mjs` to check both entries against Horizon while available. This XLM test closed at 5.50 paid, 4.50 refunded and zero held. Browser file hashing and changed-file rejection are tested separately in `test_ui.py`.
+
+## Three-account wallet run · XLM
 
 On December 20, 2026, the buyer, supplier and arbitrator completed seven transactions using Varial on Stellar Testnet. The buyer funded 10 test XLM. Confirmation released 9 XLM before arbitration, leaving only 1 XLM in dispute. The final split was 5.50 to the supplier and 4.50 to the buyer. The contract closed with zero held. The network records the three source accounts. The wallet interface was observed during the test.
 
@@ -26,7 +44,7 @@ For a wallet order, fund three separate testnet accounts with [test XLM](https:/
 
 Use Testnet wallets and repeat the manual test below with USDC selected and 10 test USDC available. The app checks the trustlines and available buyer balance via Horizon before funding. Keep both trustlines authorized with enough receiving capacity until closure. These conditions can change after funding and block payouts. XLM fees are outside the settlement amounts. This release does not total actual network fees.
 
-The existing Soroban contract accepts token addresses. The two-asset restriction is enforced by this client and its recovery checks. The Wasm is unchanged. Run `node check-assets.mjs` to read the token instance and recover both archived XLM orders. The USDC envelope test inspects the unsigned transaction using mocked services. A completed USDC wallet settlement is still pending.
+The existing Soroban contract accepts token addresses. The two-asset restriction is enforced by this client and its recovery checks. The Wasm is unchanged. Run `node check-assets.mjs` to read the token instance and recover both archived XLM orders. The USDC envelope test inspects the unsigned transaction using mocked services.
 
 ## How to run
 
@@ -118,7 +136,7 @@ Use three distinct funded Stellar testnet accounts in the same browser. Keep sec
 4. Switch to supplier and confirm only if the split is 5.20 paid, 3.80 refunded and 1.00 held. As arbitrator award 0.30 XLM to the supplier.
 5. Recover the contract in another browser profile. Expect 5.50 paid, 4.50 refunded and 0 held before network fees. Save the final PDF and transaction hashes. Record the extension version and whether cancellation and switching roles worked.
 
-The expected results above come from a disposable signer run. Browser extension acceptance remains pending.
+The expected results above come from a disposable signer run. See the separate wallet receipts above for the completed v0.8 trials.
 
 ## License
 

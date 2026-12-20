@@ -1,0 +1,166 @@
+{
+  "network": "Stellar Testnet",
+  "contract": "CCFU24YBTOR7V4GE3HSRK4AF5CBI3AEY3L4O35QRLIFPEE4H5S3GSCOW",
+  "checked_at_ledger": 6343510,
+  "status": "Closed",
+  "asset": "USDC",
+  "issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+  "accounts": {
+    "buyer": "GBPH6MCFLYEJGDVKYUCBKVIPNGNPE6YBRDEYSDG5O27TYX72PXGBFGYK",
+    "supplier": "GCJ5GK6M4WKGB5XGW4P3QMECSNZVMJ6S6YBHOXOLYOEXJ4ODPYIQS5WD",
+    "arbitrator": "GDYLJXLBXWJZ5XR3V4T3LHDLXEWLQID5BHAJWF3LTEEEU2OX35WRHX7V"
+  },
+  "inspection": [
+    {
+      "sku": "Gloves",
+      "q": 10,
+      "p": 100,
+      "received": 9,
+      "damage": 1,
+      "damageUnknown": false,
+      "dispute": 1,
+      "expires": "2027-03-30"
+    }
+  ],
+  "settlement_test_USDC": {
+    "funded": "10.00",
+    "paid": "5.50",
+    "refunded": "4.50",
+    "held": "0.00"
+  },
+  "fees_test_XLM": 0.3187042,
+  "transactions": [
+    {
+      "step": "upload",
+      "role": "Buyer",
+      "source": "GBPH6MCFLYEJGDVKYUCBKVIPNGNPE6YBRDEYSDG5O27TYX72PXGBFGYK",
+      "hash": "125891713b344e224f457aab7c19ad373952291e48109d610195e571ae0d7cd5",
+      "ledger": 6343318,
+      "utc": "2026-12-20T04:17:26Z",
+      "successful": true,
+      "fee_stroops": "69305",
+      "transfers": [],
+      "url": "https://horizon-testnet.stellar.org/transactions/125891713b344e224f457aab7c19ad373952291e48109d610195e571ae0d7cd5"
+    },
+    {
+      "step": "deploy",
+      "role": "Buyer",
+      "source": "GBPH6MCFLYEJGDVKYUCBKVIPNGNPE6YBRDEYSDG5O27TYX72PXGBFGYK",
+      "hash": "75bc1a884eb0ff641b10ca7e90882daab5c92eba30a67d7aba471099c5c8e7ce",
+      "ledger": 6343324,
+      "utc": "2026-12-20T04:17:56Z",
+      "successful": true,
+      "fee_stroops": "77382",
+      "transfers": [],
+      "url": "https://horizon-testnet.stellar.org/transactions/75bc1a884eb0ff641b10ca7e90882daab5c92eba30a67d7aba471099c5c8e7ce"
+    },
+    {
+      "step": "fund",
+      "role": "Buyer",
+      "source": "GBPH6MCFLYEJGDVKYUCBKVIPNGNPE6YBRDEYSDG5O27TYX72PXGBFGYK",
+      "hash": "fd3c5b2e87c780c7be6e961fcfe06b9af19f9c933a36c2b8e57cf155540b175a",
+      "ledger": 6343330,
+      "utc": "2026-12-20T04:18:26Z",
+      "successful": true,
+      "fee_stroops": "2883990",
+      "transfers": [
+        {
+          "asset_type": "credit_alphanum4",
+          "asset_code": "USDC",
+          "asset_issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+          "type": "transfer",
+          "from": "GBPH6MCFLYEJGDVKYUCBKVIPNGNPE6YBRDEYSDG5O27TYX72PXGBFGYK",
+          "to": "CCFU24YBTOR7V4GE3HSRK4AF5CBI3AEY3L4O35QRLIFPEE4H5S3GSCOW",
+          "amount": "10.0000000"
+        }
+      ],
+      "url": "https://horizon-testnet.stellar.org/transactions/fd3c5b2e87c780c7be6e961fcfe06b9af19f9c933a36c2b8e57cf155540b175a"
+    },
+    {
+      "step": "invoice",
+      "role": "Supplier",
+      "source": "GCJ5GK6M4WKGB5XGW4P3QMECSNZVMJ6S6YBHOXOLYOEXJ4ODPYIQS5WD",
+      "hash": "bbc03dfe6e3402cb2d5a689890383fdece53b9884271256ffab799971dc823eb",
+      "ledger": 6343372,
+      "utc": "2026-12-20T04:21:56Z",
+      "successful": true,
+      "fee_stroops": "3471",
+      "transfers": [],
+      "url": "https://horizon-testnet.stellar.org/transactions/bbc03dfe6e3402cb2d5a689890383fdece53b9884271256ffab799971dc823eb"
+    },
+    {
+      "step": "inspect",
+      "role": "Buyer",
+      "source": "GBPH6MCFLYEJGDVKYUCBKVIPNGNPE6YBRDEYSDG5O27TYX72PXGBFGYK",
+      "hash": "6e4cba166dbacb92b5fe5056033ec834e19c2defa19a7a95701aeaf1b43980b1",
+      "ledger": 6343413,
+      "utc": "2026-12-20T04:25:21Z",
+      "successful": true,
+      "fee_stroops": "130583",
+      "transfers": [],
+      "url": "https://horizon-testnet.stellar.org/transactions/6e4cba166dbacb92b5fe5056033ec834e19c2defa19a7a95701aeaf1b43980b1"
+    },
+    {
+      "step": "confirm",
+      "role": "Supplier",
+      "source": "GCJ5GK6M4WKGB5XGW4P3QMECSNZVMJ6S6YBHOXOLYOEXJ4ODPYIQS5WD",
+      "hash": "36cb607908ecc944608c545a65e6a4055b1774c32f55c891f7cd589ac5d4ed46",
+      "ledger": 6343441,
+      "utc": "2026-12-20T04:27:41Z",
+      "successful": true,
+      "fee_stroops": "11243",
+      "transfers": [
+        {
+          "asset_type": "credit_alphanum4",
+          "asset_code": "USDC",
+          "asset_issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+          "type": "transfer",
+          "from": "CCFU24YBTOR7V4GE3HSRK4AF5CBI3AEY3L4O35QRLIFPEE4H5S3GSCOW",
+          "to": "GCJ5GK6M4WKGB5XGW4P3QMECSNZVMJ6S6YBHOXOLYOEXJ4ODPYIQS5WD",
+          "amount": "5.2000000"
+        },
+        {
+          "asset_type": "credit_alphanum4",
+          "asset_code": "USDC",
+          "asset_issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+          "type": "transfer",
+          "from": "CCFU24YBTOR7V4GE3HSRK4AF5CBI3AEY3L4O35QRLIFPEE4H5S3GSCOW",
+          "to": "GBPH6MCFLYEJGDVKYUCBKVIPNGNPE6YBRDEYSDG5O27TYX72PXGBFGYK",
+          "amount": "3.8000000"
+        }
+      ],
+      "url": "https://horizon-testnet.stellar.org/transactions/36cb607908ecc944608c545a65e6a4055b1774c32f55c891f7cd589ac5d4ed46"
+    },
+    {
+      "step": "resolve",
+      "role": "Arbitrator",
+      "source": "GDYLJXLBXWJZ5XR3V4T3LHDLXEWLQID5BHAJWF3LTEEEU2OX35WRHX7V",
+      "hash": "48d30aa0c23a765453bd449351e75507e4b6046e2041ea8ceb5133b021b75486",
+      "ledger": 6343459,
+      "utc": "2026-12-20T04:29:11Z",
+      "successful": true,
+      "fee_stroops": "11068",
+      "transfers": [
+        {
+          "asset_type": "credit_alphanum4",
+          "asset_code": "USDC",
+          "asset_issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+          "type": "transfer",
+          "from": "CCFU24YBTOR7V4GE3HSRK4AF5CBI3AEY3L4O35QRLIFPEE4H5S3GSCOW",
+          "to": "GCJ5GK6M4WKGB5XGW4P3QMECSNZVMJ6S6YBHOXOLYOEXJ4ODPYIQS5WD",
+          "amount": "0.3000000"
+        },
+        {
+          "asset_type": "credit_alphanum4",
+          "asset_code": "USDC",
+          "asset_issuer": "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+          "type": "transfer",
+          "from": "CCFU24YBTOR7V4GE3HSRK4AF5CBI3AEY3L4O35QRLIFPEE4H5S3GSCOW",
+          "to": "GBPH6MCFLYEJGDVKYUCBKVIPNGNPE6YBRDEYSDG5O27TYX72PXGBFGYK",
+          "amount": "0.7000000"
+        }
+      ],
+      "url": "https://horizon-testnet.stellar.org/transactions/48d30aa0c23a765453bd449351e75507e4b6046e2041ea8ceb5133b021b75486"
+    }
+  ]
+}

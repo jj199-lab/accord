@@ -1,0 +1,38 @@
+{
+  "adapter": "disposable in-process signer, real testnet RPC",
+  "contract": "CA6URJDO5BXRRVS4BR2WSLGSDQW2SOUNXPB74LFZ5TZHGYK4WLNBNWZD",
+  "ledger": 6349742,
+  "accounts": [
+    "GDXVF7OJ4SFVCSWCDN52XTIAI2NY7M6CZB52MLLFMSZHA3KXAD7ITKPH",
+    "GANWLZS4JEPET2Z4V76ZGCBUK34CZIYKEI7FTJ2MDXZRWKPD3U5PFQFP",
+    "GD2UU57DRKOCD7H4VGHOKD62QBGUYTZPTZHW2RSUSFALF5OXOXVKPYLI"
+  ],
+  "logs": [
+    "Review upload in your wallet.",
+    "upload 64b4cbf3874bcdba166313067bc5473ddff9e009144376650c274618a9b36cf4",
+    "Review deploy in your wallet.",
+    "deploy 071a406babf5129fc316a43fc92cbcb294ecabee70f8be98c660a092e11b04ce",
+    "Review fund in your wallet.",
+    "fund 99fc3d8a275121cc15d87ba92ce1ef2fb3d29263e7f5d6890da915da1b88d28d",
+    "Review invoice in your wallet.",
+    "invoice 561f160b75bc5ce66c4f8ebb0340f8968820b21ae07269635b69af21970c414e",
+    "Review evidence-inspect in your wallet.",
+    "evidence-inspect e9463b06d7754b888e19fad179ea8c88dd238d3a9f20bbd5c1754439063cb29b",
+    "Evidence recorded. Review settlement separately.",
+    "Review inspect in your wallet.",
+    "inspect 8bc2a8514a09009eee64735bdcae6678ebc7044f1751fd99b25e987dd72b04ab",
+    "Review evidence-confirm in your wallet.",
+    "evidence-confirm 2fee8cdb6d0deb14fc97803e0410d35a6faf093b2756943c098a9360a3558d0d",
+    "Evidence recorded. Review settlement separately.",
+    "Review confirm in your wallet.",
+    "confirm 56aac20e3eb5f242c850256eaa0ded79943184382e1dc191bca970379566c67e",
+    "Review resolve in your wallet.",
+    "resolve 0165bc68d83ecfd8742b83d80d8577ccb42d6e0d1c3b460a82dda511b53e0d4c"
+  ],
+  "balances": [
+    550,
+    450,
+    0
+  ],
+  "units": "hundredths of test XLM"
+}

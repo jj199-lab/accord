@@ -877,3 +877,4 @@ summary {
 #sessionSummary { overflow-wrap: anywhere; }
 #disconnect { padding: 7px 12px; font-size: 13px; }
 @media print { #sessionBar:not([hidden]) { display: none; } }
+#filesPanel{overflow-wrap:anywhere;margin:1rem 0;padding:1rem;border:1px solid #859e9a66;border-radius:12px} #filesPanel input{max-width:100%;margin:.5rem 0} #filesPanel details{padding:.5rem 0}

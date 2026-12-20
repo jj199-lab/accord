@@ -63,7 +63,7 @@ export async function signStep(order, summary, log, save, escalate = false, expe
       .addOperation(op)
       .setTimeout(180)
       .build();
-    const prepared = await server.prepareTransaction(raw);
+    const prepared = name.startsWith("evidence-") ? raw : await server.prepareTransaction(raw);
     log("Review " + name + " in your wallet.");
     const signed = await freighterApi.signTransaction(prepared.toXDR(), {
       address: active,
@@ -106,7 +106,8 @@ export async function signStep(order, summary, log, save, escalate = false, expe
         throw Error("Testnet transaction failed.");
       }
       const result = t.returnValue && S.scValToNative(t.returnValue);
-      if (name === "upload") order.code = Array.from(result);
+      if (name.startsWith("evidence-")) (order.receipts ??= {})[name.slice(9)]=hash;
+      else if (name === "upload") order.code = Array.from(result);
       else if (name === "deploy") order.contract = result;
       else {
         order.needsRefresh = true;
@@ -170,6 +171,13 @@ export async function signStep(order, summary, log, save, escalate = false, expe
     ["confirm", report],
     ["resolve", money(order.award)],
   ][order.stage];
+  const root=order.roots?.[name];
+  if (["inspect","confirm"].includes(name) && root && !order.receipts?.[name]) {
+    if(!/^[0-9a-f]{64}$/.test(root)) throw Error("Invalid evidence digest.");
+    const value=Uint8Array.from(root.match(/../g),x=>parseInt(x,16));
+    await send("evidence-"+name,S.Operation.manageData({name:"AC:"+order.contract,value}));
+    log("Evidence recorded. Review settlement separately.");
+  }
   await send(name, contract.call(name, ...args));
 }
 

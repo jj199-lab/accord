@@ -6,7 +6,7 @@
   },
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test model.test.mjs wallet.test.mjs",
+    "test": "node --test model.test.mjs wallet.test.mjs evidence.test.mjs",
     "build": "cargo build --locked --release --target wasm32v1-none && cp target/wasm32v1-none/release/accord.wasm accord.wasm",
     "testnet": "node testnet.mjs",
     "web": "node build-web.mjs",

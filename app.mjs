@@ -127,6 +127,7 @@ function lock(v) {
     $(id).inert = v;
 }
 function render() {
+  evidencePanel();
   desk();
   $("shared").hidden = !(o.contract && o.stage);
   $("ledger").textContent = o.contract
@@ -802,6 +803,7 @@ function merge(data) {
     if (old.ledger > data.ledger)
       throw Error("Stale response. Please refresh again.");
     const { ref, events } = old;
+    data.roots=old.roots; data.receipts=old.receipts;
     if (old.trial) data.trial=true;
     o = data;
     o.ref = ref;
@@ -1228,3 +1230,81 @@ $("pdf").onclick = () => withReport(async () => {
   const { download } = await import("./report.mjs");
   await download(structuredClone(o));
 });
+
+import { fingerprint, verifyEvidence } from "./evidence.mjs";
+function evidencePanel(){
+  const panel=$("filesPanel"), wallet=o.mode==="wallet";
+  panel.hidden=o.stage<2;
+  panel.replaceChildren();
+  if(panel.hidden) return;
+  function add(tag,text){
+    const el=document.createElement(tag);
+    el.textContent=text;
+    panel.append(el);
+    return el;
+  }
+  add("h3","Inspection evidence");
+  add("p","Keep the originals and share them privately. Only SHA-256 fingerprints are saved. A match checks file contents, not delivery quality.");
+  const step=[,, "inspect","confirm"][o.stage];
+  if(step && !o.pending && !o.receipts?.[step]){
+    add("strong",step==="inspect"?"Buyer · Attach inspection photos or certificates":"Supplier · Accept the split or attach counter-evidence");
+    if(step==="confirm") add("p","Confirming still releases the agreed amounts. Only units already marked disputed stay in escrow. If you disagree with the split, do not confirm.");
+    add("p","Optional · Up to 8 files, 10 MiB each. "+(wallet?"Your next action signs a public Manage Data entry first, increasing the account reserve for a new entry. Settlement needs a separate signature. The entry persists even if you cancel settlement.":"Local simulation only."));
+    const input=add("input","");
+    input.type="file"; input.multiple=true; input.accept="image/*,application/pdf";
+    input.id="attachments";
+    input.setAttribute("aria-label","Attach evidence");
+    input.onchange=async()=>{
+      if(!input.files.length || busy) return;
+      lock(true);
+      const target=o;
+      try{
+        const hash=await fingerprint([...input.files]);
+        if(target!==o) return;
+        (o.roots??={})[step]=hash;
+        save(); render();
+      }catch(e){input.value="";$("message").textContent=e.message;}
+      finally{lock(false);}
+    };
+    if(o.roots?.[step]){
+      add("button","Remove attachment").onclick=()=>{delete o.roots[step];save();render();};
+    }
+  }
+  for(const action of ["inspect","confirm"]){
+    const root=o.roots?.[action], tx=o.receipts?.[action];
+    if(!root && (!wallet || o.stage<(action==="inspect"?3:4))) continue;
+    add("h4",action==="inspect"?"Buyer inspection":"Supplier response");
+    if(root) add("p",(wallet?(tx?"Recorded":"Unsigned"):"Local")+" · "+root);
+    if(tx) add("p","Transaction · "+tx);
+    const details=add("details","");
+    const summary=document.createElement("summary");
+    summary.textContent=wallet?"Verify files against a Stellar receipt":"Check original files";
+    details.append(summary);
+    const id=add("input","");
+    id.placeholder="Evidence transaction hash";id.value=tx||"";id.hidden=!wallet;
+    const files=add("input","");
+    files.type="file";files.multiple=true;files.setAttribute("aria-label","Original files");
+    const check=add("button","Verify files"), result=add("p","");
+    result.role="status";
+    details.append(id,files,check,result);
+    id.oninput=files.onchange=()=>result.textContent="";
+    check.onclick=async()=>{
+      const order=o, hash=id.value.trim();
+      result.textContent="Checking…";
+      check.disabled=id.disabled=files.disabled=true;
+      try{
+        const candidate=await fingerprint([...files.files]);
+        if(wallet) await verifyEvidence(StellarSdk,order,action,hash,candidate);
+        if(root && root!==candidate) throw Error("Files differ from the saved fingerprint.");
+        result.textContent=wallet?"Match · Signed for this order on Stellar Testnet.":"Match · Local fingerprint only.";
+      } catch(e){result.textContent=e.message;}
+      finally{check.disabled=id.disabled=files.disabled=false;}
+    };
+  }
+}
+$("usdcProof").onclick=()=>{
+  $("source").value="wallet";
+  $("currency").value="USDC";
+  location.hash="orders";
+  loadShared("CCFU24YBTOR7V4GE3HSRK4AF5CBI3AEY3L4O35QRLIFPEE4H5S3GSCOW");
+};

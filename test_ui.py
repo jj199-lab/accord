@@ -21,6 +21,10 @@ try:
         def field(k,i):return page.get_by_label(k+' '+str(i),exact=True)
         assert page.evaluate('!!window.StellarSdk && !!window.freighterApi')
         click();click()
+        def attach(data):
+            page.locator('#attachments').set_input_files(dict(name='sample.pdf',mimeType='application/pdf',buffer=data))
+            page.get_by_text('Remove attachment').wait_for()
+        attach(b'buyer')
         page.screenshot(path='../screen.png',full_page=True)
         assert stats()==['10,000.00','8,700.00','700.00','600.00'],stats()
         field('received',1).fill('1001')
@@ -29,7 +33,9 @@ try:
         field('expires',3).fill('2020-01-01')
         field('dispute',3).fill('20')
         assert stats()==['10,000.00','6,900.00','2,300.00','800.00']
-        click();click()
+        click()
+        attach(b'supplier')
+        click()
         page.fill('#award','801')
         assert page.locator('#next').is_disabled()
         page.fill('#award','450')
@@ -38,6 +44,14 @@ try:
         assert stats()==['10,000.00','7,350.00','2,650.00','0.00']
         with page.expect_download() as info:page.click('#export')
         assert json.load(open(info.value.path()))['final']['paid']==735000
+        page.locator('#filesPanel summary').first.click()
+        check=page.locator('#filesPanel details').first
+        for data,expected in [(b'buyer','Match'),(b'changed','differ')]:
+            check.locator('input[type=file]').set_input_files(dict(name='copy.pdf',mimeType='application/pdf',buffer=data))
+            check.locator('button').click()
+            check.get_by_text(expected,exact=False).wait_for()
+        with page.expect_download() as pdf:page.click('#pdf')
+        assert pdf.value.path().stat().st_size>1000
         if os.getenv('LIVE'):
             page.click('#replay')
             page.get_by_text('Verified both balance checks',exact=False).wait_for(timeout=360000)

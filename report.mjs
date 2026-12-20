@@ -185,8 +185,24 @@ export async function download(order) {
       grey,
     );
     box(36, 787, 523, 1, pale);
-    text("ACCORD   /   0.8", 36, 807, 9, bold, navy);
+    text("ACCORD   /   0.9", 36, 807, 9, bold, navy);
     text(i + 1 + " / " + count, 559, 807, 9, bold, navy, true);
+  }
+  if(order.roots?.inspect || order.roots?.confirm){
+    const page=doc.addPage([595,842]);
+    const line=(value,y,size=10,font=regular)=>page.drawText(value,{x:36,y,size,font,color:navy});
+    line("Inspection evidence",780,21,bold);
+    line(local?"Local simulation":order.contract,745);
+    for(const [step,label,y] of [["inspect","Buyer inspection",680],["confirm","Supplier response",520]]){
+      line(label,y,14,bold);
+      line("SHA-256",y-24);
+      line(order.roots[step] || "No saved fingerprint",y-42);
+      line("Stellar transaction",y-68);
+      line(order.receipts?.[step] || "No saved receipt",y-86);
+    }
+    line("Verify the original files against the signed transaction in ACCORD.",345);
+    line("A matching fingerprint cannot establish the condition of the goods.",325);
+    line("Evidence is separate from the settlement. It does not change the award.",305);
   }
   const url = URL.createObjectURL(
     new Blob([await doc.save()], { type: "application/pdf" }),

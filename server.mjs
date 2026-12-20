@@ -6,6 +6,7 @@ import { validate } from "./model.mjs";
 const files = new Map(
   [
     "app.mjs",
+    "evidence.mjs",
     "report.mjs",
     "model.mjs",
     "wallet.mjs",

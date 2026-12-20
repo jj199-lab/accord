@@ -1,0 +1,53 @@
+{
+  "network": "Test SDF Network ; September 2015",
+  "accounts": [
+    "GBRRXVP2HTH6RHAFYASEVFWKOL47MYJY4D64GDGPYGAJUE4NUYEQKKNR",
+    "GAYWTS6XDIPMLKUZUE53QLREB3OW5YAWLWQI7L6FN4ZIB3F2SQECX6SD",
+    "GAAY7FECENF3G4SINSWRNN73NEZML4QDB4KL52ZJTERXOSDEAJNCXZVH"
+  ],
+  "transactions": {
+    "topup": "0e7b861edf7bd827df4d58bea27d1bfe0bf528fe844a5a8333bf7fffa51af38b",
+    "upload": "0282f288a9fc927f28e9302218d49c8459c6f71ec35b635b4022dce75eabffc4",
+    "deploy": "20d3ab42a3824b6a7678971dbfc79da44802e7891d26fd460f91b8c47c8e46ba",
+    "fund": "120f1e93bedae39810aded880f17be8a6812cecc85de90ca85af5ed8eab44e22",
+    "invoice": "e2a5e70808131c82eb17deecc4398d499632e0f644cd3091de2bbee0d860b5bd",
+    "inspect": "e82fe1ee13b52535bfd76e0690e3df6dca3829d8f6f4ed63543928053bdd68b5",
+    "confirm": "76bf5b637dd87272cc70ac70e2ccfa57ffb34ddde978d363ba04251550a4028e",
+    "split": "bb4e508d8d185b7eb16738eb676a6cba34c04c9ee9031d1025d27538c167724f",
+    "resolve": "2fba87fda0fbdcce20d4c383e1f64da5dd7787a0058072d8738437b3278839ae",
+    "closed": "c0ba51e22081200504bec3e04d9fd345f917267e3a0becd20aafa7d037c77b54"
+  },
+  "contract": "CDPNF6BMZWVGAJ5W3KFR77PYUCDUQZQA6W74VENJGBKIKUKDH74IUDPV",
+  "split": [
+    20,
+    10,
+    10
+  ],
+  "closed": [
+    23,
+    17,
+    0
+  ],
+  "order": {
+    "minimum": 90,
+    "award": 3,
+    "rows": [
+      {
+        "sku": "LotA",
+        "q": 4,
+        "p": 10,
+        "received": 4,
+        "damage": 1,
+        "dispute": 1,
+        "expires": "2027-03-24"
+      }
+    ],
+    "tiers": [
+      120,
+      180,
+      65,
+      85
+    ]
+  },
+  "units": "hundredths of test XLM"
+}

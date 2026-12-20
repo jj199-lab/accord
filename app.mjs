@@ -1,0 +1,1101 @@
+const hosted=document.documentElement.dataset.hosted==="true";
+import { reconcile, checkFinal } from "./model.mjs";
+import { sample, policy, calc, today, iso } from "./model.mjs";
+import { connect, signStep } from "./wallet.mjs";
+const $ = (id) => document.getElementById(id),
+  fmt = (n) =>
+    (n / 100).toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+const labels = [
+  "Fund order",
+  "Issue invoice",
+  "Submit inspection",
+  "Confirm split",
+  "Resolve dispute",
+  "Closed",
+];
+const roles = [
+  "Buyer",
+  "Supplier",
+  "Buyer",
+  "Supplier",
+  "Arbitrator",
+  "Completed",
+];
+const esc = (s) =>
+  String(s)
+    .replaceAll("&", "&amp;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("<", "&lt;");
+const key = "accord.v6";
+const make = (n) => ({
+  ...sample(),
+  stage: 0,
+  ref: "PO-" + (1048 + n),
+  accounts: ["", "", ""],
+  mode: "local",
+  events: [],
+});
+let records = JSON.parse(localStorage.getItem(key) || "null") || [make(0)],
+  o = records[0],
+  busy = false;
+const save = () => localStorage.setItem(key, JSON.stringify(records));
+const summary = () => {
+  const s = calc(o, o.inspected ?? today());
+  if (o.escalated)
+    return { ...s, paid: 0, refund: 0, held: s.total, discount: 0 };
+  return s;
+};
+let role = "All orders";
+function desk() {
+  $("roles").replaceChildren();
+  for (const name of ["All orders", "Buyer", "Supplier", "Arbitrator"]) {
+    const btn = document.createElement("button");
+    btn.textContent = name;
+    btn.className = role === name ? "chosen" : "";
+    btn.onclick = () => {
+      role = name;
+      desk();
+    };
+    $("roles").append(btn);
+  }
+  $("queue").hidden = role === "All orders";
+  const due = records.filter((r) => roles[r.stage] === role);
+  $("queue").textContent = due.length
+    ? due.length + " awaiting " + role.toLowerCase() + " action · "
+    : "No pending " + role.toLowerCase() + " actions in this browser.";
+  due.forEach((r) => {
+    const btn = document.createElement("button");
+    btn.textContent = r.ref + " / " + labels[r.stage];
+    btn.onclick = () => {
+      o = r;
+      render();
+    };
+    $("queue").append(btn);
+  });
+}
+function log(line) {
+  if (!line) return;
+  o.events.push(new Date().toLocaleString() + " · " + line);
+  save();
+  events();
+}
+function events() {
+  $("log").innerHTML = o.events
+    .slice()
+    .reverse()
+    .map(
+      (s) =>
+        "<div>" +
+        esc(s).replace(
+          /\b([0-9a-f]{64})\b/g,
+          (_, h) =>
+            '<a target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/tx/' +
+            h +
+            '">' +
+            h.slice(0, 12) +
+            "…" +
+            h.slice(-8) +
+            "</a>",
+        ) +
+        "</div>",
+    )
+    .join("");
+}
+function lock(v) {
+  busy = v;
+  for (const id of [
+    "desk",
+    "rail",
+    "brand",
+    "overview",
+    "proof",
+    "home",
+    "queue",
+    "lookup",
+    "shared",
+    "workspace",
+    "history",
+    "new",
+    "connect",
+    "replay",
+  ])
+    $(id).inert = v;
+}
+function render() {
+  desk();
+  $("shared").hidden = !(o.contract && o.stage);
+  $("ledger").textContent = o.contract
+    ? o.contract.slice(0, 9) +
+      "…" +
+      o.contract.slice(-6) +
+      (o.ledger ? " · Ledger " + o.ledger : "")
+    : "";
+  $("escalate").hidden = !(
+    o.mode === "wallet" &&
+    o.stage > 0 &&
+    o.stage < 4 &&
+    o.deadline <= Date.now() / 1000 &&
+    !o.pending
+  );
+  $("savings").textContent = "";
+
+  const a = o.stage,
+    draft = !a && !o.pending,
+    inspect = a === 2 && !o.pending;
+  $("history").replaceChildren(
+    ...records.map(
+      (r, i) => new Option(r.ref + " · " + labels[r.stage], i, false, r === o),
+    ),
+  );
+  $("title").textContent = o.ref || "New order";
+  $("heading").textContent =
+    roles[a] +
+    " / " +
+    [
+      "Purchase order",
+      "Invoice review",
+      "Lot inspection",
+      "Settlement review",
+      "Dispute decision",
+      "Settlement report",
+    ][a];
+  $("status").textContent = labels[a];
+  $("mode").textContent =
+    (o.mode === "wallet" ? "Wallet · Testnet" : "Local simulation") + " / XLM";
+  $("steps").innerHTML = [
+    "Order",
+    "Invoice",
+    "Inspection",
+    "Confirmation",
+    "Arbitration",
+    "Closed",
+  ]
+    .map(
+      (s, i) =>
+        '<span class="' +
+        (a === i ? "active" : "") +
+        '">' +
+        (i + 1) +
+        " · " +
+        s +
+        "</span>",
+    )
+    .join("");
+  $("setup").hidden = !draft;
+  $("ref").value = o.ref;
+  $("days").value = o.minimum;
+  $("terms").hidden = !draft;
+  $("tiered").checked = !!o.tiers;
+  $("bands").hidden = !o.tiers;
+  ["mid", "full", "low", "high"].forEach(
+    (k, i) => ($(k).value = o.tiers?.[i] ?? ""),
+  );
+
+  $("execution").value = o.mode;
+  $("parties").hidden = o.mode !== "wallet";
+  $("parties").open = o.mode === "wallet" && draft;
+  $("addresses").innerHTML =
+    o.mode === "wallet"
+      ? o.accounts
+          .map(
+            (x, i) =>
+              "<label>" +
+              ["Buyer", "Supplier", "Arbitrator"][i] +
+              ' public key<input data-address="' +
+              i +
+              '" value="' +
+              esc(x) +
+              '" placeholder="G…" ' +
+              (draft ? "" : "readonly") +
+              "></label>",
+          )
+          .join("")
+      : "";
+  $("instruction").textContent = [
+    "Use one lot ID per batch. Prices are in test XLM. " +
+      (o.mode === "wallet"
+        ? "Use three distinct funded test accounts. Varial asks the buyer to approve upload, deployment and funding separately. Check the testnet and each amount before signing."
+        : "Local review moves no tokens."),
+    "Check the full order amount and shelf-life requirement before invoicing.",
+    "Enter delivered quantities and labelled expiry dates. Disputes are a subset of rejected units.",
+    "Review the exact split. Confirmation releases accepted and uncontested amounts.",
+    "Allocate only the held amount. The remaining balance returns to the buyer.",
+    "Settlement complete. Download the report for the inspection and activity record.",
+  ][a];
+  const heads =
+    a < 2
+      ? ["Lot ID", "Units", "Unit price", "Line total", ""]
+      : [
+          "Lot ID",
+          "Ordered",
+          "Received",
+          "Damaged",
+          "Expiry",
+          "Disputed",
+          "Accepted",
+          "Rejected",
+          "Missing",
+          "Shelf life",
+        ];
+  $("thead").innerHTML =
+    "<tr>" + heads.map((x) => "<th>" + x + "</th>").join("") + "</tr>";
+  $("lots").innerHTML = o.rows
+    .map((r, i) => {
+      const cell = (k, type = "number") =>
+        "<td>" +
+        ((a < 2 ? draft : inspect)
+          ? '<input data-row="' +
+            i +
+            '" data-field="' +
+            k +
+            '" aria-label="' +
+            k +
+            " " +
+            (i + 1) +
+            '" type="' +
+            type +
+            '" min="0" step="' +
+            (k === "p" ? ".01" : "1") +
+            '" value="' +
+            esc(k === "p" ? r.p / 100 : r[k]) +
+            '">'
+          : esc(k === "p" ? fmt(r[k]) : r[k])) +
+        "</td>";
+      return (
+        "<tr>" +
+        (a < 2
+          ? cell("sku", "text") +
+            cell("q") +
+            cell("p") +
+            '<td id="v' +
+            i +
+            '"></td><td>' +
+            (draft && o.rows.length > 1
+              ? '<button data-delete="' + i + '">Remove</button>'
+              : "") +
+            "</td>"
+          : "<td>" +
+            esc(r.sku) +
+            "</td><td>" +
+            r.q +
+            "</td>" +
+            cell("received") +
+            (r.damageUnknown ? "<td>Unknown</td>" : cell("damage")) +
+            cell("expires", "date") +
+            cell("dispute") +
+            ["a", "r", "m", "life"]
+              .map((x) => '<td id="' + x + i + '"></td>')
+              .join("")) +
+        "</tr>"
+      );
+    })
+    .join("");
+  for (const row of $("lots").rows)
+    for (const [index, cell] of Array.from(row.cells).entries())
+      cell.dataset.label = heads[index];
+  $("add").hidden = !draft || o.rows.length >= 24;
+  $("awardBox").hidden = a !== 4;
+  $("award").value = o.award / 100;
+  $("award").disabled = !!o.pending;
+  $("next").hidden = a === 5;
+  $("next").textContent = o.pending ? "Check pending transaction" : labels[a];
+  $("replay").hidden =
+    hosted || a !== 5 || o.mode !== "local" || location.protocol === "file:";
+  $("hint").textContent =
+    o.mode === "wallet"
+      ? "Stellar testnet · " + (o.contract || "")
+      : hosted ? "Local simulation. Use Verification for live Stellar records or create a Testnet wallets order to sign with Varial." : a === 5
+        ? "Replay this order with three disposable testnet accounts. No personal wallet required."
+        : "Local actions are saved here. Close the order to run its testnet replay.";
+  events();
+  update();
+}
+function update() {
+  const a = o.stage;
+  const wasOpen = $("breakdown").querySelector("details")?.open ?? true;
+  $("breakdown").replaceChildren();
+  $("message").textContent = "";
+  $("status").textContent = labels[a];
+  $("next").disabled = false;
+  $("pdf").hidden = a !== 5;
+  $("pdf").disabled = false;
+  $("print").disabled = false;
+  $("export").disabled = false;
+  $("rule").textContent =
+    "Minimum remaining shelf life · " + o.minimum + " days";
+  if (a < 2)
+    o.rows.forEach((r, i) => ($("v" + i).textContent = fmt(r.q * r.p)));
+  try {
+    if (!o.ref.trim()) throw Error("Enter an order reference.");
+    const s = summary();
+    reconcile(o, s);
+    const [m, mid, full, lo, hi] = policy(o);
+    $("policy").textContent =
+      lo < 100
+        ? "Below " +
+          m +
+          " days · Reject   |   " +
+          m +
+          "+ days · " +
+          lo +
+          "%   |   " +
+          mid +
+          "+ days · " +
+          hi +
+          "%   |   " +
+          full +
+          "+ days · 100%"
+        : "Minimum " + m + " days · Full price for eligible units";
+    $("savings").textContent = o.escalated
+      ? "Escalated · Entire order subject to arbitration"
+      : a >= 2
+        ? "Shelf-life discount returned to buyer · " + fmt(s.discount) + " XLM"
+        : "";
+
+    $("lots").closest(".scroll").hidden = !!o.escalated && !o.inspected;
+    if (a >= 2)
+      s.report.forEach(([accepted, rejected, d, exp], i) => {
+        const r = o.rows[i],
+          days = exp - (o.inspected ?? today());
+        $("a" + i).textContent = accepted;
+        $("r" + i).textContent = rejected;
+        $("m" + i).textContent = r.q - r.received;
+        $("life" + i).textContent =
+          days +
+          "d " +
+          (days < o.minimum ? "· Reject" : "· " + s.rates[i] + "%");
+        $("life" + i).className = days < o.minimum ? "warn" : "pass";
+      });
+    if (a === 4) {
+      if (!Number.isSafeInteger(o.award) || o.award < 0 || o.award > s.held)
+        throw Error("Enter an award from 0 to " + fmt(s.held) + ".");
+      $("rule").textContent =
+        "Return to buyer · " + fmt(s.held - o.award) + " XLM";
+    }
+    const nums =
+      a < 2
+        ? [s.total, 0, 0, a ? s.total : 0]
+        : [
+            s.total,
+            s.paid + (a === 5 ? o.award : 0),
+            s.refund + (a === 5 ? s.held - o.award : 0),
+            a === 5 ? 0 : s.held,
+          ];
+    if (a >= 2 && !o.escalated) {
+      lotChart(s);
+      $("breakdown").querySelector("details").open = wasOpen;
+    }
+    const colors = ["", "#72e8c2", "#9bbaff", "#ffca74"];
+    $("stats").innerHTML = [
+      "Order total",
+      "Supplier",
+      "Buyer refund",
+      a < 2 ? "Escrow" : "Disputed",
+    ]
+      .map(
+        (x, i) =>
+          '<div><small><i style="background:' +
+          colors[i] +
+          '"></i>' +
+          x +
+          "</small><b>" +
+          fmt(nums[i]) +
+          "</b></div>",
+      )
+      .join("");
+    $("bar").innerHTML = nums
+      .slice(1)
+      .map(
+        (v, i) =>
+          '<span style="width:' +
+          (v * 100) / s.total +
+          "%;background:" +
+          colors[i + 1] +
+          '"></span>',
+      )
+      .join("");
+    if (a === 2 || a === 3)
+      $("status").textContent = "Proposed split · " + labels[a];
+  } catch (e) {
+    $("message").textContent = e.message;
+    $("status").textContent = "Review required";
+    if (o.mode === "wallet" && a === 5)
+      $("instruction").textContent = e.message;
+    $("next").disabled = true;
+    $("pdf").disabled = true;
+    $("print").disabled = true;
+    $("export").disabled = true;
+    $("stats").textContent = "Check order details";
+    $("savings").textContent = "";
+    $("policy").textContent = "";
+    $("bar").replaceChildren();
+    if (a >= 2)
+      o.rows.forEach((_, i) =>
+        ["a", "r", "m", "life"].forEach((k) => ($(k + i).textContent = "—")),
+      );
+  }
+  save();
+}
+const cents = (v) =>
+  /^\d+(\.\d{1,2})?$/.test(v) ? Math.round(Number(v) * 100) : NaN;
+$("workspace").oninput = (e) => {
+  const { field, row, address } = e.target.dataset,
+    v = e.target.value;
+  if (e.target.id === "tiered") {
+    o.tiers = e.target.checked
+      ? [o.minimum + 30, o.minimum + 90, 65, 85]
+      : undefined;
+    render();
+    return;
+  }
+  const idx = ["mid", "full", "low", "high"].indexOf(e.target.id);
+  if (idx >= 0) {
+    o.tiers[idx] = e.target.valueAsNumber;
+    update();
+    return;
+  }
+  if (field) {
+    const r = o.rows[row];
+    r[field] =
+      field === "p"
+        ? cents(v)
+        : ["sku", "expires"].includes(field)
+          ? v
+          : e.target.valueAsNumber;
+    if (field === "q") {
+      r.received = r.q;
+      r.damage = 0;
+      r.dispute = 0;
+    }
+  } else if (address !== undefined) o.accounts[address] = v.trim();
+  else if (e.target.id === "ref") {
+    o.ref = v;
+    $("title").textContent = v;
+  } else if (e.target.id === "days") o.minimum = e.target.valueAsNumber;
+  else if (e.target.id === "award") o.award = cents(v);
+  else return;
+  update();
+};
+$("execution").onchange = (e) => {
+  o.mode = e.target.value;
+  render();
+};
+$("lots").onclick = (e) => {
+  if (e.target.dataset.delete !== undefined) {
+    o.rows.splice(+e.target.dataset.delete, 1);
+    render();
+  }
+};
+$("add").onclick = () => {
+  o.rows.push({
+    sku: "Lot_" + (o.rows.length + 1),
+    q: 1,
+    p: 100,
+    received: 1,
+    damage: 0,
+    dispute: 0,
+    expires: iso(today() + 365),
+  });
+  render();
+};
+$("new").onclick = () => {
+  o = make(records.length);
+  o.rows = [
+    {
+      sku: "Lot_1",
+      q: 1,
+      p: 100,
+      received: 1,
+      damage: 0,
+      dispute: 0,
+      expires: iso(today() + 365),
+    },
+  ];
+  records.unshift(o);
+  render();
+};
+$("history").onchange = (e) => {
+  o = records[+e.target.value];
+  render();
+};
+$("connect").onclick = async () => {
+  try {
+    const k = await connect();
+    $("message").textContent="";
+    $("connect").title=k; $("connect").textContent = k.slice(0, 6) + "…" + k.slice(-4);
+    if (!o.stage && !o.pending) {
+      o.accounts[0] = k;
+      o.mode = "wallet";
+      render();
+    }
+  } catch (e) {
+    $("message").textContent = e.message;
+  }
+};
+$("next").onclick = async () => {
+  if (busy || o.stage === 5) return;
+  lock(true);
+  const a = o.stage;
+  try {
+    const s = summary();
+    if (a === 2 && !o.pending) o.inspected = today();
+    if (o.mode === "wallet") {
+      if (a > 0 && !o.pending) {
+        const live = await readOrder(o.contract);
+        if (
+          live.stage !== a ||
+          live.escalated !== !!o.escalated ||
+          JSON.stringify(live.accounts) !== JSON.stringify(o.accounts) ||
+          JSON.stringify(policy(live)) !== JSON.stringify(policy(o)) ||
+          JSON.stringify(live.rows.map((r) => [r.sku, r.q, r.p])) !==
+            JSON.stringify(o.rows.map((r) => [r.sku, r.q, r.p])) ||
+          (a >= 3 &&
+            live.inspected &&
+            (live.inspected !== o.inspected ||
+              JSON.stringify(calc(live, live.inspected).report) !==
+                JSON.stringify(s.report)))
+        )
+          throw Error("Order changed. Refresh from Stellar before signing.");
+      }
+      await signStep(o, s, log, save);
+      if (o.stage > 0) {
+        const live = await readOrder(o.contract);
+        if (live.stage !== o.stage)
+          throw Error("Ledger update pending. Refresh from Stellar.");
+        merge(live);
+      }
+    } else {
+      o.stage++;
+      if (o.stage === 4 && !s.held) o.stage++;
+      log("Local · " + roles[a] + " · " + labels[a]);
+    }
+    if (o.stage === 4 && o.mode === "local")
+      o.award = Math.min(o.award, s.held);
+    if (o.stage === 5 && !s.held && o.mode === "local") o.award = 0;
+    render();
+  } catch (e) {
+    if (o.stage === 2 && !o.pending) delete o.inspected;
+    render();
+    $("message").textContent = e.message || "Wallet request failed.";
+  } finally {
+    lock(false);
+  }
+};
+$("export").onclick = () => withReport(() => {
+  const s = summary();
+  reconcile(o, s);
+  const url = URL.createObjectURL(
+    new Blob(
+      [
+        JSON.stringify(
+          {
+            order: o,
+            units: "hundredths of test XLM",
+            inspection: o.stage < 2 || (o.escalated && !o.inspected) ? null : s,
+            final:
+              o.stage === 5
+                ? {
+                    paid: s.paid + o.award,
+                    refunded: s.refund + s.held - o.award,
+                    held: 0,
+                  }
+                : null,
+          },
+          null,
+          2,
+        ),
+      ],
+      { type: "application/json" },
+    ),
+  );
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "Accord-" + o.ref + ".json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+$("replay").onclick = async () => {
+  if (busy) return;
+  lock(true);
+  $("replay").disabled = true;
+  try {
+    if (JSON.stringify(calc(o)) !== JSON.stringify(summary()))
+      throw Error("Shelf life changed. Create a new inspection.");
+    const res = await fetch("/run", {
+      method: "POST",
+      headers: { "X-Accord": "testnet" },
+      body: JSON.stringify({
+        minimum: o.minimum,
+        tiers: o.tiers,
+        rows: o.rows,
+        award: o.award,
+      }),
+    });
+    const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+    let tail = "";
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const lines = (tail + value).split("\n");
+      tail = lines.pop();
+      lines.forEach(log);
+    }
+    log(tail);
+  } catch (e) {
+    log(e.message);
+  } finally {
+    lock(false);
+    $("replay").disabled = false;
+  }
+};
+render();
+async function withReport(action) {
+  if (busy) return;
+  lock(true);
+  try {
+    if (o.mode === "wallet" && o.stage === 5) {
+      $("message").textContent = "Checking final settlement on Stellar…";
+      const live = await readOrder(o.contract);
+      checkFinal(o,live);
+      merge(live);
+      render();
+    }
+    await action();
+  } catch (e) {
+    $("message").textContent = "Report stopped. " + e.message;
+  } finally {
+    lock(false);
+  }
+}
+$("print").onclick = () => withReport(() => window.print());
+async function readOrder(id) {
+  if (!/^C[A-Z2-7]{55}$/.test(id))
+    throw Error("Enter a Stellar contract ID beginning with C.");
+  if(hosted)return (await import("./recover.mjs")).recover(id);
+  const res = await fetch("/order/" + id);
+  const data = await res.json();
+  if (!res.ok) throw Error(data.error);
+  return data;
+}
+function merge(data) {
+  if (data.stage === 4) data.award = 0;
+  const old = records.find((r) => r.contract === data.contract);
+  if (old) {
+    if (old.ledger > data.ledger)
+      throw Error("Stale response. Please refresh again.");
+    const { ref, events } = old;
+    o = data;
+    o.ref = ref;
+    o.events = events;
+    records[records.indexOf(old)] = o;
+  } else {
+    records.unshift(data);
+    o = data;
+  }
+  log("Restored from Stellar · ledger " + data.ledger);
+}
+async function loadShared(id) {
+  if (busy) return;
+  lock(true);
+  $("lookup").hidden = false;
+  $("result").textContent = "Checking contract and reading ledger…";
+  try {
+    const data = await readOrder(id);
+    if (
+      records.some(
+        (r) => r.contract === id && r.pending && r.stage === data.stage,
+      )
+    )
+      throw Error("Check the pending transaction first.");
+    merge(data);
+    role = "All orders";
+    render();
+    $("lookup").hidden = true;
+    $("result").textContent = "";
+  } catch (e) {
+    $("result").textContent = e.message;
+  } finally {
+    lock(false);
+  }
+}
+$("open").onclick = () => {
+  $("lookup").hidden = !$("lookup").hidden;
+};
+$("fetchOrder").onclick = () => loadShared($("cid").value.trim());
+$("sync").onclick = () => loadShared(o.contract);
+$("example").onclick = async () =>
+  loadShared((await (await fetch("/evidence.json")).json()).contract);
+$("copy").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(o.contract);
+    $("ledger").textContent = "Copied · " + o.contract;
+  } catch {
+    $("ledger").textContent = o.contract;
+  }
+};
+
+$("escalate").onclick = async () => {
+  if (
+    busy ||
+    !confirm(
+      "Send this stalled order to arbitration? The entire remaining escrow will be disputed.",
+    )
+  )
+    return;
+  lock(true);
+  try {
+    const live = await readOrder(o.contract);
+    if (live.stage !== o.stage || live.deadline > Date.now() / 1000)
+      throw Error("Refresh the order before escalating.");
+    await signStep(o, summary(), log, save, true);
+    merge(await readOrder(o.contract));
+    render();
+  } catch (e) {
+    render();
+    $("message").textContent = e.message;
+  } finally {
+    lock(false);
+  }
+};
+
+// Release 0.4 • navigation and inspection visualizations
+function lotChart(s) {
+  const rows = s.report
+    .map(([accepted, rejected, disputed], i) => {
+      const { sku, p, q } = o.rows[i],
+        face = accepted * p,
+        net = Math.floor((face * s.rates[i] + 50) / 100),
+        den = q * p;
+      const amounts = [
+        net,
+        face - net,
+        den - face - disputed * p,
+        disputed * p,
+      ];
+      return (
+        '<div class="line"><span>' +
+        esc(sku) +
+        " · " +
+        s.rates[i] +
+        '%</span><div class="track">' +
+        amounts
+          .map(
+            (v, k) =>
+              '<div class="' +
+              ["net", "loss", "rest", "hold"][k] +
+              '" style="width:' +
+              (100 * v) / den +
+              '%"></div>',
+          )
+          .join("") +
+        "</div><span>" +
+        fmt(net) +
+        " XLM</span></div><small>Discount " +
+        fmt(amounts[1]) +
+        " · Other refund " +
+        fmt(amounts[2]) +
+        " · Hold " +
+        fmt(amounts[3]) +
+        "</small>"
+      );
+    })
+    .join("");
+  $("breakdown").innerHTML =
+    "<details open><summary>Lot payments before arbitration</summary><p>Green shows supplier payment, gold shows shelf-life discount, blue shows other refunds and purple shows disputes.</p>" +
+    rows +
+    "</details>";
+}
+function tile(label, value) {
+  return (
+    '<div class="tile"><small>' + label + "</small><b>" + value + "</b></div>"
+  );
+}
+function dashboard() {
+  const source = $("source").value;
+  const list = records.filter((r) => r.mode === source);
+  const counts = [0, 0, 0, 0],
+    totals = [0, 0, 0];
+  let invalid = 0;
+  const rows = list.map((r) => {
+    let value;
+    try {
+      const s = calc(r, r.inspected ?? today());
+      value = fmt(s.total);
+      const values = reconcile(r, s);
+      if (!r.stage) counts[0]++;
+      else {
+        counts[r.stage === 5 ? 3 : r.stage === 4 ? 2 : 1]++;
+        values.forEach((v, i) => (totals[i] += v));
+      }
+    } catch {
+      invalid++;
+      value = "Check order";
+    }
+    return [r, value];
+  });
+  const sum = totals.reduce((a, b) => a + b, 0);
+  $("scope").textContent =
+    (source === "wallet"
+      ? "Last known testnet balances. Refresh individual orders for current figures."
+      : "Simulated balances in this browser. No real funds.") +
+    " Drafts excluded from totals." +
+    (invalid ? " Incomplete entries excluded: " + invalid : "");
+  $("metrics").innerHTML =
+    tile("Funded · XLM", fmt(sum)) +
+    tile("Paid to suppliers", fmt(totals[0])) +
+    tile("Still in escrow", fmt(totals[2]));
+  const colors = ["#18ac87", "#84a8e8", "#f9bb63"];
+  const first = sum ? (totals[0] * 100) / sum : 0,
+    second = sum ? ((totals[0] + totals[1]) * 100) / sum : 0;
+  const fill = sum
+    ? "conic-gradient(#18ac87 0 " +
+      first +
+      "%,#84a8e8 " +
+      first +
+      "% " +
+      second +
+      "%,#f9bb63 " +
+      second +
+      "% 100%)"
+    : "var(--edge)";
+  $("distribution").innerHTML =
+    '<div class="ring" style="background:' +
+    fill +
+    '"><div><b>' +
+    (sum ? Math.round(second * 10) / 10 + "%" : "—") +
+    '</b><small>Released</small></div></div><div class="legend">' +
+    totals
+      .map(
+        (v, i) =>
+          '<div class="line"><span><i style="background:' +
+          colors[i] +
+          '"></i>' +
+          ["Supplier", "Refunded", "Held"][i] +
+          "</span><output>" +
+          fmt(v) +
+          "</output></div>",
+      )
+      .join("") +
+    "</div>";
+  $("progress").innerHTML = counts
+    .map(
+      (n, i) =>
+        '<div class="line">' +
+        ["Draft", "In progress", "Disputed", "Closed"][i] +
+        "<output>" +
+        n +
+        '</output></div><div class="track"><div style="width:' +
+        (n * 100) / Math.max(1, list.length - invalid) +
+        '%"></div></div>',
+    )
+    .join("");
+  const visible = rows.filter(([r]) =>
+    r.ref.toLowerCase().includes($("find").value.trim().toLowerCase()),
+  );
+  $("register").replaceChildren();
+  for (const [r, value] of visible) {
+    const el = document.createElement("button");
+    el.className = "order";
+    el.innerHTML =
+      "<span>" +
+      esc(r.ref) +
+      "</span><span>" +
+      labels[r.stage] +
+      "</span><span>" +
+      value +
+      (value === "Check order" ? "" : " XLM") +
+      "</span>";
+    el.onclick = () => {
+      o = r;
+      render();
+      location.hash = "orders";
+    };
+    $("register").append(el);
+  }
+  if (!visible.length) {
+    $("register").textContent = "No matching orders. ";
+    if (source === "wallet") {
+      const link = document.createElement("a");
+      link.href = "#proof";
+      link.textContent = "Check a testnet example";
+      $("register").append(link);
+    } else $("register").append("Create an order or change the filter.");
+  }
+}
+$("source").onchange = dashboard;
+$("find").oninput = dashboard;
+$("create").onclick = () => {
+  $("new").click();
+  location.hash = "orders";
+};
+$("import").onclick = () => {
+  location.hash = "orders";
+  $("lookup").hidden = false;
+};
+$("tour").onclick = () => {
+  const r = make(records.length);
+  r.stage = 2;
+  r.tiers = [120, 180, 65, 85];
+  r.rows[0].expires = iso(today() + Number($("daysLeft").value));
+  r.rows[1].expires = iso(today() + 140);
+  o = r;
+  records.unshift(o);
+  log("Local · Sample funded and invoiced for inspection");
+  render();
+  location.hash = "orders";
+};
+function route() {
+  const view = ["overview", "orders", "proof"].includes(location.hash.slice(1))
+    ? location.hash.slice(1)
+    : "home";
+  document.body.classList.toggle("landing", view === "home");
+  $("connect").hidden = view !== "orders";
+  document.title =
+    "ACCORD · " +
+    {
+      home: "Procurement settlement",
+      orders: "Orders",
+      proof: "Verification",
+      overview: "Dashboard",
+    }[view];
+  for (const k of ["home", "overview", "orders", "proof"])
+    $(k).hidden = k !== view;
+  document
+    .querySelectorAll("#rail a")
+    .forEach((a) => a.classList.toggle("current", a.hash === "#" + view));
+  if (view === "overview") dashboard();
+
+  if (view === "proof" && !archived) evidence();
+  window.scrollTo(0, 0);
+}
+let archived;
+async function evidence() {
+  try {
+    archived ??= await (await fetch("/evidence.json")).json();
+    const [paid, refund, held] = archived.closed;
+    $("proofBody").innerHTML =
+      "<code>" +
+      esc(archived.contract) +
+      '</code><div class="figures">' +
+      tile("Supplier · XLM", fmt(paid)) +
+      tile("Buyer refund · XLM", fmt(refund)) +
+      tile("Held · XLM", fmt(held)) +
+      "</div>";
+    $("links").innerHTML = Object.entries(archived.transactions)
+      .map(
+        ([k, h], i) =>
+          '<a target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/tx/' +
+          encodeURIComponent(h) +
+          '">' +
+          (i + 1) +
+          " · " +
+          esc(k) +
+          "<code>" +
+          esc(h.slice(0, 9)) +
+          "…" +
+          esc(h.slice(-7)) +
+          "</code></a>",
+      )
+      .join("");
+    $("proofNote").textContent =
+      "Archived example · 10,000 test XLM. Check the current contract state to compare.";
+  } catch {
+    $("proofNote").textContent = "Archived example unavailable.";
+  }
+}
+$("verify").onclick = async () => {
+  $("verify").disabled = true;
+  $("viewLive").hidden = true;
+  try {
+    if (!archived) await evidence();
+    $("proofNote").textContent =
+      "Checking deployed code, participants and balances…";
+    const live = await readOrder(archived.contract);
+    if (
+      live.stage !== 5 ||
+      JSON.stringify(live.balances) !== JSON.stringify(archived.closed) ||
+      JSON.stringify(live.accounts) !== JSON.stringify(archived.accounts)
+    )
+      throw Error("Live order differs from the archived record.");
+    $("proofNote").textContent =
+      "Matched on Stellar testnet at ledger " +
+      live.ledger +
+      " · Participants, code and final balances confirmed.";
+    $("viewLive").hidden = false;
+  } catch (e) {
+    $("proofNote").textContent = "Live check unavailable. " + e.message;
+  } finally {
+    $("verify").disabled = false;
+  }
+};
+$("viewLive").onclick = () => {
+  $("source").value = "wallet";
+  location.hash = "orders";
+  loadShared(archived.contract);
+};
+$("brand").onkeydown = (e) => {
+  if (e.key === "Enter") location.hash = "home";
+};
+$("brand").onclick = () => (location.hash = "home");
+function theme(dark) {
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  $("theme").innerHTML =
+    '<svg viewBox="0 0 24 24">' +
+    (dark
+      ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/>'
+      : '<path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/>') +
+    "</svg>";
+  localStorage.setItem("accord.theme", dark ? "dark" : "light");
+}
+theme(localStorage.getItem("accord.theme") === "dark");
+$("theme").onclick = () =>
+  theme(document.documentElement.dataset.theme !== "dark");
+const dial = () => {
+  const d = Number($("daysLeft").value),
+    rate = d < 90 ? 0 : d < 120 ? 65 : d < 180 ? 85 : 100;
+  $("daysLabel").textContent = d + " days";
+  $("pct").textContent = rate + "%";
+  $("quoted").textContent =
+    ((4500 * rate) / 100).toLocaleString("en-US") + " XLM";
+  $("bandNote").textContent = rate
+    ? "At " +
+      d +
+      " days, the sample policy pays " +
+      rate +
+      "% of the accepted lot value."
+    : "Below 90 days, the entire lot fails the sample shelf-life requirement.";
+  $("needle").setAttribute(
+    "transform",
+    "rotate(" + (d * 0.75 - 90) + " 200 200)",
+  );
+  $("ticks").innerHTML = Array.from(
+    { length: 97 },
+    (_, i) =>
+      '<path transform="rotate(' +
+      (i * 1.875 - 90) +
+      ' 200 200)" d="M200 30v' +
+      (i % 12 ? 25 : 33) +
+      '" stroke="' +
+      (i < 36
+        ? "#ffab75"
+        : i < 48
+          ? "#ffdd8b"
+          : i < 72
+            ? "#6ed6dc"
+            : "#8cfaca") +
+      '" stroke-width="3" opacity="' +
+      (i * 2.5 <= d ? 1 : 0.23) +
+      '"/>',
+  ).join("");
+};
+$("daysLeft").oninput = dial;
+dial();
+window.onhashchange = route;
+route();
+$("pdf").onclick = () => withReport(async () => {
+  const { download } = await import("./report.mjs");
+  await download(structuredClone(o));
+});

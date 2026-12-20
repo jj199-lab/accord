@@ -1,0 +1,32 @@
+{
+  "adapter": "disposable in-process signer, real testnet RPC",
+  "contract": "CCKHCBY445P2IPJI4ADNQXOWRXR7NW3RNTUCDJBGYYXFQBQ4VYEJMSNQ",
+  "ledger": 6330993,
+  "accounts": [
+    "GCTNP7VCHBPBI4VRLXD2SVDCY76NLQOAT4U3IB3PNBUOKXQL3GHI2KJH",
+    "GDYR3WO4P34OVMADIPT5GFZ3ICSLILFJKXUNGIBDZ4V3BAJZ5BL5UETU",
+    "GC2WQ5HEL4X3SSZP4P425Q6STRZU6O5S2GGJH6IMBZ6AZ5432YZ56VIN"
+  ],
+  "logs": [
+    "Review upload in your wallet.",
+    "upload 21933f40f90ef4eda2908eb60c774d1e447abb2bdf02b92c6064629ad2f595b2",
+    "Review deploy in your wallet.",
+    "deploy 275172b742fcbfe45a46c22870bc8f8900cf767fddbb31ca58e4c822d1066099",
+    "Review fund in your wallet.",
+    "fund 235104d812e78299ed0ef4166ec9cdf74147b2bde5822cda2275043f3738c794",
+    "Review invoice in your wallet.",
+    "invoice c5b6b8b6449498028f5a97b56d2957b59f82ce5cb52009e5ab2e089b2229cffb",
+    "Review inspect in your wallet.",
+    "inspect fc59f0d6a3bbd738ba966c1163aceeb576062e5e6efeff1a8d6d66312380df53",
+    "Review confirm in your wallet.",
+    "confirm 74de2e5b12c85d2fa2d567cc92e557f3793acdb5b19f520f7324bb112fdd05f5",
+    "Review resolve in your wallet.",
+    "resolve 142506a9557e94a0307b637d4507b1291906115c733628414f0143881d17a43f"
+  ],
+  "balances": [
+    550,
+    450,
+    0
+  ],
+  "units": "hundredths of test XLM"
+}

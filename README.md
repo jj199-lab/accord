@@ -1,0 +1,97 @@
+# ACCORD 0.7 · Procurement settlement on Stellar
+
+A buyer funds one purchase order, the supplier invoices it, the receiving team reports each lot and the supplier confirms the split. Only disputed units need arbitration. This testnet prototype uses synthetic data and native test XLM.
+
+## How to run
+
+Use Node 22.22+ or Node 24 with npm. From the extracted directory run
+
+    npm ci
+    npm start
+
+Visit http://127.0.0.1:4178 in the same computer's browser. No API key, real tokens, account registration or Rust installation is needed for the local review or disposable-account replay. The loopback server deliberately accepts only that hostname and port.
+
+### Interactive demo
+
+Move the shelf-life slider. Try an inspection creates a new local example with the selected remaining days on the first lot. The preview refers only to that lot. The full inspection includes two other lots. At 100 days the first lot pays 2,925 and all three pay 6,765 before arbitration. Submit, confirm and allocate 400 of the 600 held. The order closes with 7,165 to the supplier and 2,835 to the buyer. Local mode needs no wallet.
+
+Open Dashboard for the searchable order register and financial totals. Choose Local simulations or Testnet records separately. The dashboard uses this browser's last recorded snapshots, excludes drafts from totals and counts escrow as released when paid or refunded. Refresh from Stellar on individual orders before relying on balances. Disposable runs from a simulation do not overwrite the local example. To open them use the emitted contract ID. The Verification center compares the bundled example's participants and final amounts against current ledger state. It does not attest to the physical shipment or verify every historical transaction.
+
+### Check the live example
+
+From the landing page choose Explore the recorded 10,000 XLM testnet order. In Verification choose Check live balances and then View recovered order. Alternatively choose Orders, Open Stellar order and View verified example. This queries the current testnet contract instance. No signing is needed. The server checks that the deployed Wasm hash matches this build. This release preserves the v0.3 contract binary. Paste a v0.3 contract ID to reload an existing wallet order. Earlier contract versions are incompatible. Browser-only drafts and activity logs from 4175 or 4176 do not transfer to 4178. Testnet resets and archived ledger entries can make the example unavailable.
+
+The example pays 65% for 900 accepted gloves at 5 XLM with 100 days remaining, 85% for 400 accepted strips at 6 XLM with 140 days remaining, and 100% for 180 dressings at 10 XLM. The supplier receives 6,765. The buyer immediately receives 2,635 including a 1,935 discount. The disputed 600 is later divided 400 to the supplier and 200 to the buyer. The final split is 7,165 / 2,835.
+
+### Pricing
+
+Enable Graduated pricing before funding. The default minimum is 90 days. At 90 days the rate is 65%, at 120 days it becomes 85%, and at 180 days full price applies. Change these terms before funding. Below the minimum all delivered units are rejected. These are sample commercial terms only. Eligibility and actual expiry must be verified off-chain. The inspection day is fixed on the ledger. Each accepted lot is rounded half up to 0.01 test XLM. Disputes reserve full face value on disputed rejected units. Keep graduated pricing off for the following walkthrough.
+
+### Three-minute walkthrough
+
+1. Choose Open dashboard, then Orders and PO-1048. Keep Local review selected. Fund PO-1048 and issue the invoice. These steps only simulate role changes.
+2. At inspection, change the Gauze expiry to a date less than 90 days away and set its disputed units to 20. Of 200 ordered, 190 arrived and all 190 now fail inspection. The 10 damaged units are already included in that rejection. Another 10 are missing.
+3. Submit and confirm. Of 10,000 test XLM the supplier gets 6,900, the buyer gets 2,300 and 800 stays in escrow. Award 450 to the supplier. The final amounts are 7,350 and 2,650.
+4. Select Run this order on testnet. The server creates three fresh disposable test accounts, uploads the bundled Wasm, deploys, funds and executes the edited order. It checks the contract's returned accounting and simulates a duplicate resolution. Open transaction links in the history. Allow several minutes. No private keys are saved. A failed run cannot be resumed, and a new run creates a new instance. If time changes the eligible lots, repeat inspection in a new order.
+5. Download the JSON report or use Print to save a PDF. History is local to this browser and origin. New order starts with a single editable lot. Use distinct identifiers without patient or personal data.
+
+Without edits the original 8,700 / 700 / 600 example remains available. The last disposable replay writes proof.json. The archived evidence.json contains a graduated pricing example, with amounts in hundredths of test XLM. After npm ci run node verify.mjs for a read-only check of the two archived transaction results while RPC history lasts.
+
+### Optional wallet signing
+
+Choose Testnet wallets before funding. Use three distinct funded test accounts in a compatible Varial extension with testnet selected. Connect as buyer and enter the supplier and arbitrator public keys. Start with a small new order so funds cover fees and reserves. Review each prompt. The buyer signs upload, deployment and funding. Switch the selected extension account in this same browser to the supplier for invoicing, buyer for inspection, supplier for confirmation, then arbitrator if required. The contract enforces authorization. Alternatively copy the contract ID after funding. Each participant can run v0.7 independently on their own device and use Open Stellar order to load that ID. Use Refresh from Stellar after each handoff. Refresh replaces unsent edits. Buyer, Supplier and Arbitrator tabs filter the local action queue. They do not confer authority. Browser history, the friendly order reference and unsubmitted inputs do not sync. Before inspection any displayed quantities and dates are proposed defaults. A recovered short-dated lot does not identify separate damage counts. The wallet route was exercised with mock extension and mock RPC, not a real extension. Network errors or closing the tab mid-signature can leave local state out of sync. Keep the contract ID and check pending hashes before retrying.
+
+## Verification and development
+
+    npm test
+    npm run testnet
+    rustup target add wasm32v1-none
+    cargo test --locked
+    npm run build
+    python -m pip install playwright
+    python -m playwright install chromium
+    python test_ui.py
+    python test_studio.py
+    python test_audit.py
+
+npm test runs local model and mocked wallet tests. npm run testnet runs the standard fresh-account example. Rust 1.100.1 with wasm32v1-none built accord.wasm. Its SHA-256 is 00fddf2a5e69e7468f8ee7cca4ce4e43e09bc64d3ce9d128c7c792716cbfa51a. Browser tests start their own local server when needed. Set LIVE=1 to exercise the edited browser testnet replay. CHROME can specify an alternative browser executable.
+
+## Scope and invariants
+
+One contract per order, 1–24 lots. Browser limit 10,000 test XLM and two decimal places. Contract amounts use checked integer token base units. At every transition paid + refunded + held equals funded. Invoice amount must match the total. Report tuples contain accepted, rejected, disputed subset and expiry as a UTC epoch day. Missing units are the ordered remainder. The contract refuses positive accepted units if the declared expiry day minus the inspection ledger day falls below the order minimum. The client calculates rejections using UTC and the supplier signs the exact report. Physical dates, damage and delivery are human attestations. No manufacturer verification, real bank transfers or independent invoice document matching is provided.
+
+The arbitrator can resolve a hold. After seven days an unconfirmed order can be escalated for full arbitration. Refresh to display the escalation control. The contract also supports mutual settlement of held funds when buyer and supplier both authorize. This requires separate multi-party signing tooling. Read REVIEW.md for limitations. Testnet only. Do not enter secrets, patient data or real procurement records.
+
+## Release 0.5
+
+See AUDIT.md for scope, fixes, tests and open risks. Use Download PDF on a closed order to generate the report locally. JSON remains available. No third-party report service receives the data. The PDF uses standard Latin fonts. Non-ASCII reference characters are replaced with question marks, so keep the JSON for original references.
+
+Use node verify.mjs for the main example and node verify.mjs rounding-evidence.json for the small-value example. They compare the two recorded reads and the live contract with the saved order. This requires live RPC access and retained test history. If a wallet submission loses its response, use Check pending transaction. Do not duplicate a payment while its outcome is unknown. For funded orders refresh from Stellar after resolving the pending status.
+
+## Release 0.6
+
+Open https://accord-stellar-desk.hummingchinchilla8.chatgpt.site and select Try an inspection for a simulated order. Use synthetic data only. Browser records stay on that device. Testnet transactions are public.
+
+After npm ci, run npm run web to generate the static dist directory. Serve it at the domain root. The hosted build reads testnet data directly. The disposable replay button requires the local Node server.
+
+Run npm run signing-check to create a fresh testnet order using temporary in-process signers. The recorded run in signing-proof.json paid 5.50 test XLM, refunded 4.50 and left zero held at ledger 6330993. This validates transaction processing. Wallet prompts still require a manual browser extension test with three separate testnet accounts.
+
+## Release 0.7
+
+See [the review](ACCORD-v0.7-review.md) for evidence and limitations. Use npm start to test this version. The hosted link above is the earlier 0.6 deployment. The final wallet report controls now require a working Stellar connection. Refresh the order if the live record differs. The Soroban contract and storage key are unchanged.
+
+## Manual wallet acceptance test
+
+Use three distinct funded Stellar testnet accounts in the same browser. Keep secrets in the extension. The app needs only public addresses. Use synthetic data.
+
+1. Start a new Testnet wallets order. Connect as buyer. Fill in the supplier and arbitrator addresses. Keep one lot with 10 units priced at 1 XLM each. Set the minimum to 90 days. Enable Graduated pricing with thresholds 120 and 180 days and rates 65% and 85%.
+2. Decline the first signing prompt. Confirm that the order remains a draft. Retry and review each buyer prompt for upload, deployment and funding. Save the contract ID.
+3. Switch to the supplier to issue the invoice. As buyer record 9 received, 1 damaged and 1 disputed. Choose expiry 100 days after the inspection date.
+4. Switch to supplier and confirm only if the split is 5.20 paid, 3.80 refunded and 1.00 held. As arbitrator award 0.30 XLM to the supplier.
+5. Recover the contract in another browser profile. Expect 5.50 paid, 4.50 refunded and 0 held before network fees. Save the final PDF and transaction hashes. Record the extension version and whether cancellation and switching roles worked.
+
+The expected results above come from a disposable signer run. Browser extension acceptance remains pending.
+
+## License
+
+ACCORD is licensed under [Apache License 2.0](LICENSE). Third-party dependencies retain their respective licenses.

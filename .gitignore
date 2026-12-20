@@ -1,0 +1,7 @@
+node_modules/
+target/
+.env*
+proof.json
+test_snapshots/
+dist/
+signing-proof.json

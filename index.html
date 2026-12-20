@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Accord • Procurement desk</title>
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/studio.css" />
+  </head>
+  <body>
+    <aside id="rail">
+      <a href="#home" class="wordmark"
+        ><svg
+          width="32"
+          height="32"
+          viewBox="0 0 36 36"
+          fill="none"
+          stroke="#89f5d1"
+          stroke-width="5"
+        >
+          <path d="M3 30 17 5 32 30M11 30l7-12 7 12" /></svg
+        >ACCORD</a
+      >
+      <small>Workspace</small>
+      <a href="#overview"
+        ><svg viewBox="0 0 24 24">
+          <path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z" /></svg
+        >Dashboard</a
+      >
+      <a href="#orders"
+        ><svg viewBox="0 0 24 24">
+          <path d="M5 2h10l4 4v16H5zM9 10h6M9 14h6M9 18h4" /></svg
+        >Orders</a
+      >
+      <a href="#proof"
+        ><svg viewBox="0 0 24 24">
+          <path d="M12 2 3 6v5q0 7 9 11 9-4 9-11V6zM8 12l3 3 5-6" /></svg
+        >Verification</a
+      >
+      <div class="railend">
+        <small>Environment</small>
+        <div class="network">Stellar testnet</div>
+        <p>Test assets only</p>
+      </div>
+    </aside>
+    <header>
+      <nav>
+        <strong id="brand" role="link" tabindex="0"
+          ><svg
+            width="32"
+            height="32"
+            viewBox="0 0 36 36"
+            fill="none"
+            stroke="#89f5d1"
+            stroke-width="5"
+          >
+            <path d="M3 30 17 5 32 30M11 30l7-12 7 12" /></svg
+          >ACCORD</strong
+        ><span class="tag">Stellar testnet</span
+        ><button id="theme" aria-label="Switch theme"></button
+        ><button id="connect">Connect Varial</button>
+      </nav>
+    </header>
+    <main>
+      <div id="home">
+        <div class="intro">
+          <div class="copy">
+            <small
+              >Procurement settlement &nbsp; / &nbsp; Stellar testnet</small
+            >
+            <h1>
+              Pay for what <br />arrived. <br /><em
+                >Adjust for <br />shelf life.</em
+              >
+            </h1>
+            <p>
+              Match each delivery to its invoice. Pay the supplier for accepted
+              goods, adjust for shelf life and hold only the disputed amount.
+            </p>
+            <div class="actions">
+              <button class="mint" id="tour">
+                Try an inspection
+                <svg viewBox="0 0 24 24">
+                  <path d="M3 12h17m-7-7 7 7-7 7" />
+                </svg></button
+              ><a href="#overview">Open dashboard</a>
+            </div>
+          </div>
+          <div class="instrument">
+            <div class="flex">
+              <small>Interactive lot preview</small
+              ><span class="pill">Sample</span>
+            </div>
+            <svg
+              class="dial"
+              viewBox="0 0 400 240"
+              role="img"
+              aria-label="Shelf life and payout rate"
+            >
+              <g id="ticks"></g>
+              <g id="needle"><path d="M200 12l-6 11h12z" fill="white" /></g>
+              <text id="pct" x="200" y="163">65%</text>
+              <text x="200" y="189" class="sub">PAYMENT RATE</text>
+              <text x="40" y="223" class="sub">0 d</text>
+              <text x="360" y="223" class="sub">240 d</text>
+            </svg>
+            <label for="daysLeft" class="flex"
+              >Remaining shelf life <output id="daysLabel"></output
+            ></label>
+            <input type="range" id="daysLeft" min="0" max="240" value="100" />
+            <div class="quote">
+              <div><small>Lot face value</small><b>4,500 XLM</b></div>
+              <div><small>Supplier receives</small><b id="quoted"></b></div>
+            </div>
+            <p id="bandNote"></p>
+          </div>
+        </div>
+        <div class="explain">
+          <div>
+            <small>01 / Agree</small>
+            <h2>Set the terms</h2>
+            <p>Choose a minimum shelf life and price tiers before funding.</p>
+          </div>
+          <div>
+            <small>02 / Inspect</small>
+            <h2>Check each lot</h2>
+            <p>
+              Record quantities, damage and expiry dates. Review the split
+              before signing.
+            </p>
+          </div>
+          <div>
+            <small>03 / Settle</small>
+            <h2>Release payment</h2>
+            <p>
+              Confirm the split together. An arbitrator can decide any remaining
+              hold.
+            </p>
+          </div>
+        </div>
+        <a class="trail" href="#proof"
+          >Explore the recorded 10,000 XLM testnet order</a
+        >
+      </div>
+      <div id="overview" hidden>
+        <div class="flex">
+          <div>
+            <small>Procurement desk</small>
+            <h1>Dashboard</h1>
+          </div>
+          <button id="create" class="primary">+ New order</button>
+        </div>
+        <section>
+          <div class="flex">
+            <h2>Settlement overview</h2>
+            <select id="source" aria-label="Order source">
+              <option value="local">Local simulations</option>
+              <option value="wallet">Testnet records</option>
+            </select>
+          </div>
+          <p id="scope"></p>
+          <div id="metrics"></div>
+        </section>
+        <div class="duo">
+          <section>
+            <h2>Fund allocation</h2>
+            <div id="distribution"></div>
+          </section>
+          <section>
+            <h2>Order progress</h2>
+            <div id="progress"></div>
+          </section>
+        </div>
+        <section>
+          <div class="flex">
+            <h2>Order register</h2>
+            <input
+              type="search"
+              id="find"
+              placeholder="Search by reference"
+              aria-label="Search by reference"
+            />
+          </div>
+          <div id="register"></div>
+        </section>
+      </div>
+      <div id="proof" hidden>
+        <small>Stellar testnet</small>
+        <h1>Verification center</h1>
+        <section>
+          <div class="flex">
+            <h2>Recorded settlement</h2>
+            <button id="verify" class="primary">Check live balances</button>
+          </div>
+          <p id="proofNote" role="status">Loading archived evidence…</p>
+          <div id="proofBody"></div>
+          <button hidden id="viewLive">View recovered order</button>
+        </section>
+        <section>
+          <h2>Transaction timeline</h2>
+          <p>
+            Open a transaction in Stellar Expert to inspect its ledger record.
+          </p>
+          <div id="links"></div>
+        </section>
+        <button id="import">Open another contract</button>
+      </div>
+      <div id="orders" hidden>
+        <div class="flex" id="desk">
+          <div id="roles"></div>
+          <button id="open">Open Stellar order</button>
+        </div>
+        <div id="queue" hidden></div>
+        <div id="lookup" hidden>
+          <div class="flex">
+            <input
+              id="cid"
+              aria-label="Contract ID"
+              placeholder="Paste a v0.3–0.7 testnet contract ID"
+            /><button id="fetchOrder" class="primary">Load from Stellar</button
+            ><button id="example">View verified example</button>
+          </div>
+          <p id="result" role="status"></p>
+        </div>
+        <div class="flex">
+          <div>
+            <small>Procurement / Settlement desk</small>
+            <h1 id="title"></h1>
+          </div>
+          <div class="flex">
+            <select aria-label="Order history" id="history"></select
+            ><button id="new">+ New order</button>
+          </div>
+        </div>
+        <section class="hero">
+          <div class="flex">
+            <span id="status"></span><small id="mode"></small>
+          </div>
+          <div id="stats"></div>
+          <div id="bar"></div>
+        </section>
+        <div id="shared" hidden>
+          <button hidden id="escalate">Escalate full order</button>
+          <span id="ledger"></span> <button id="copy">Copy order ID</button>
+          <button id="sync">Refresh from Stellar</button>
+        </div>
+        <div id="steps"></div>
+        <section id="workspace">
+          <div class="flex">
+            <h2 id="heading"></h2>
+            <div class="flex">
+              <button id="pdf" class="primary" hidden>Download PDF</button
+              ><button id="print">Print</button
+              ><button id="export">JSON</button>
+            </div>
+          </div>
+          <div id="setup" class="flex">
+            <label>Order reference<input id="ref" maxlength="28" /></label
+            ><label
+              >Minimum shelf life · days<input
+                id="days"
+                type="number"
+                min="0"
+                max="3650" /></label
+            ><label
+              >Execution<select id="execution">
+                <option value="local">Local review</option>
+                <option value="wallet">Testnet wallets</option>
+              </select></label
+            >
+          </div>
+          <div id="terms">
+            <label
+              ><input id="tiered" type="checkbox" /> Graduated pricing</label
+            >
+            <div id="bands" class="flex">
+              <label
+                >Middle tier starts · days<input
+                  id="mid"
+                  type="number" /></label
+              ><label
+                >Full price starts · days<input
+                  id="full"
+                  type="number" /></label
+              ><label>First tier · %<input id="low" type="number" /></label
+              ><label>Middle tier · %<input id="high" type="number" /></label>
+            </div>
+          </div>
+          <div id="policy"></div>
+          <details id="parties">
+            <summary>Settlement participants · 3 public keys</summary>
+            <div id="addresses"></div>
+          </details>
+          <p id="instruction"></p>
+          <div class="scroll">
+            <table>
+              <thead id="thead"></thead>
+              <tbody id="lots"></tbody>
+            </table>
+          </div>
+          <div id="savings"></div>
+          <div id="breakdown"></div>
+          <div class="flex" id="controls">
+            <button id="add">+ Add lot</button
+            ><label id="awardBox"
+              >Supplier award · XLM<input
+                type="number"
+                step=".01"
+                min="0"
+                id="award" /></label
+            ><span id="rule"></span>
+          </div>
+          <div class="flex bottom">
+            <p role="alert" id="message"></p>
+            <button id="next" class="primary"></button>
+          </div>
+        </section>
+        <section>
+          <div class="flex">
+            <h2>Transaction history</h2>
+            <button id="replay">Run this order on testnet</button>
+          </div>
+          <p id="hint"></p>
+          <div id="log" aria-live="polite"></div>
+        </section>
+      </div>
+      <footer>
+        ACCORD 0.7 &nbsp; / &nbsp; Test assets only · Records saved in this
+        browser · Never enter private keys.
+      </footer>
+    </main>
+    <script src="/sdk.js"></script>
+    <script src="/wallet.js"></script>
+    <script type="module" src="/app.mjs"></script>
+  </body>
+</html>

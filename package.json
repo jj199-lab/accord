@@ -1,0 +1,17 @@
+{
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.5.0",
+    "@stellar/varial-sdk": "^7.0.0",
+    "pdf-lib": "^1.17.1"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test model.test.mjs wallet.test.mjs",
+    "build": "cargo build --locked --release --target wasm32v1-none && cp target/wasm32v1-none/release/accord.wasm accord.wasm",
+    "testnet": "node testnet.mjs",
+    "web": "node build-web.mjs",
+    "signing-check": "node signing-check.mjs"
+  },
+  "version": "0.7.0",
+  "license": "Apache-2.0"
+}

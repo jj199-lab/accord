@@ -1,7 +1,7 @@
 const hosted=document.documentElement.dataset.hosted==="true";
 import { reconcile, checkFinal } from "./model.mjs";
 import { sample, policy, calc, today, iso } from "./model.mjs";
-import { connect, signStep } from "./wallet.mjs";
+import { connect, disconnectWallet, signStep } from "./wallet.mjs";
 const $ = (id) => document.getElementById(id),
   fmt = (n) =>
     (n / 100).toLocaleString("en-US", {
@@ -120,6 +120,7 @@ function lock(v) {
     "history",
     "new",
     "connect",
+    "disconnect",
     "replay",
   ])
     $(id).inert = v;
@@ -314,6 +315,7 @@ function render() {
   update();
 }
 function update() {
+  sessionView();
   const a = o.stage;
   const wasOpen = $("breakdown").querySelector("details")?.open ?? true;
   $("breakdown").replaceChildren();
@@ -526,35 +528,79 @@ function walletNotice(text, help = false) {
   $("walletHelp").hidden = !help;
   $("walletStatus").hidden = false;
 }
-$("walletClose").onclick = () => { $("walletStatus").hidden = true; };
+$("walletClose").onclick = () => { if (switching && !busy) { switching=false; sessionView(); } $("walletStatus").hidden = true; };
+let activeAccount = "";
+let switching = false;
+const shortKey = k => k.slice(0,6)+"…"+k.slice(-4);
+function sessionView() {
+  const connected = !!activeAccount;
+  $("sessionBar").hidden = !connected || $("connect").hidden;
+  $("connect").textContent = switching ? "Use selected account" : connected ? "Switch account" : "Connect Varial";
+  $("connect").title = activeAccount;
+  const role = ["Buyer","Supplier","Arbitrator"][o.accounts.indexOf(activeAccount)] || "Other account";
+  const next = o.mode === "wallet" && o.stage < 5 ? " · Next signer: "+roles[o.stage] : "";
+  $("sessionSummary").textContent = connected ? role+" · "+shortKey(activeAccount)+next : "";
+}
+$("disconnect").onclick = async () => {
+  if (busy) return;
+  lock(true);
+  let revoked=false;
+  try { revoked=await disconnectWallet(); } catch {}
+  finally {
+    activeAccount="";
+    switching=false;
+    sessionView();
+    lock(false);
+    walletNotice(revoked ? "Disconnected from Varial. Your order is saved." :
+      "Disconnected in ACCORD. To revoke site access, open Connected apps in Varial. Your order is saved.");
+  }
+};
 $("connect").onclick = async () => {
   if (busy) return;
+  if (activeAccount && !switching) {
+    switching=true;
+    sessionView();
+    walletNotice("Select the new account in the Varial extension, then click Use selected account here. Your order stays open.");
+    return;
+  }
+  lock(true);
   const button = $("connect");
-  const draft = o;
   button.disabled = true;
   button.textContent = "Connecting…";
-  button.removeAttribute("title");
   walletNotice("Checking for Varial. If prompted, approve access in your extension.");
   try {
     const k = await connect();
-    const short = k.slice(0, 6) + "…" + k.slice(-4);
-    button.title = k;
-    button.textContent = short;
-    if (o === draft && !o.stage && !o.pending && !busy && !o.contract) {
-      o.accounts[0] = k;
-      o.mode = "wallet";
+    if (switching && k===activeAccount) {
+      walletNotice("Same account selected. Switch in Varial first, then click Use selected account.");
+      return;
+    }
+    activeAccount=k;
+    switching=false;
+    if (!o.stage && !o.pending && !o.contract && !o.code && !o.accounts[0]) {
+      o.accounts[0]=k;
+      o.mode="wallet";
       render();
     }
-    walletNotice("Connected to Stellar Testnet · " + short);
+    walletNotice("Connected to Stellar Testnet · "+shortKey(k));
   } catch (e) {
-    button.textContent = "Connect Varial";
+    activeAccount="";
+    switching=false;
     walletNotice(e.message || "Connection failed. Unlock Varial and retry.", true);
   } finally {
-    button.disabled = false;
+    button.disabled=false;
+    sessionView();
+    lock(false);
   }
 };
+function ensureSession() {
+  if (o.pending || (activeAccount && !switching)) return true;
+  walletNotice(switching ? "Click Use selected account to finish switching." : "Connect Varial before signing.");
+  $("connect").scrollIntoView({block:"center"});
+  return false;
+}
 $("next").onclick = async () => {
   if (busy || o.stage === 5) return;
+  if (o.mode === "wallet" && !ensureSession()) return;
   lock(true);
   const a = o.stage;
   try {
@@ -578,7 +624,7 @@ $("next").onclick = async () => {
         )
           throw Error("Order changed. Refresh from Stellar before signing.");
       }
-      await signStep(o, s, log, save);
+      await signStep(o, s, log, save, false, activeAccount);
       if (o.stage > 0) {
         const live = await readOrder(o.contract);
         if (live.stage !== o.stage)
@@ -756,6 +802,7 @@ $("copy").onclick = async () => {
 };
 
 $("escalate").onclick = async () => {
+  if (!ensureSession()) return;
   if (
     busy ||
     !confirm(
@@ -768,7 +815,7 @@ $("escalate").onclick = async () => {
     const live = await readOrder(o.contract);
     if (live.stage !== o.stage || live.deadline > Date.now() / 1000)
       throw Error("Refresh the order before escalating.");
-    await signStep(o, summary(), log, save, true);
+    await signStep(o, summary(), log, save, true, activeAccount);
     merge(await readOrder(o.contract));
     render();
   } catch (e) {
@@ -971,6 +1018,7 @@ function route() {
     : "home";
   document.body.classList.toggle("landing", view === "home");
   $("connect").hidden = view !== "orders";
+  sessionView();
   if (view !== "orders") $("walletStatus").hidden = true;
   document.title =
     "ACCORD · " +

@@ -34,5 +34,26 @@ try:
         page.get_by_text("Connected to Stellar Testnet", exact=False).wait_for()
         assert page.locator("#walletHelp").is_hidden()
         print("Timeout and mock retry passed")
+        buyer = page.locator('[data-address="0"]').input_value()
+        page.locator('[data-address="1"]').fill("G"+"B"*55)
+        page.click("#connect")
+        assert page.inner_text("#connect")=="Use selected account"
+        page.click("#connect")
+        assert "Same account" in page.inner_text("#walletText")
+        page.evaluate("""()=>{window.freighterApi.requestAccess=async()=>({address:'G'+'B'.repeat(55)});
+            window.freighterApi.disconnect=async()=>{window.revoked=true;return {}}}""")
+        page.click("#connect")
+        assert "Supplier" in page.inner_text("#sessionSummary")
+        assert page.locator('[data-address="0"]').input_value()==buyer
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        page.click("#disconnect")
+        assert page.evaluate("window.revoked")
+        assert page.inner_text("#connect")=="Connect Varial"
+        assert page.locator('[data-address="0"]').input_value()==buyer
+        page.click("#next")
+        assert "Connect Varial before signing" in page.inner_text("#walletText")
+        page.click("#connect")
+        assert page.locator('[data-address="0"]').input_value()==buyer
+        print("Switch, disconnect, signing guard and draft preservation passed")
 finally:
     server.terminate()

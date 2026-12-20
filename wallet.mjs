@@ -28,13 +28,21 @@ export async function connect() {
     throw Error("Switch your wallet to Stellar Testnet.");
   return address;
 }
-export async function signStep(order, summary, log, save, escalate = false) {
+export async function disconnectWallet() {
+  const api = window.freighterApi;
+  if (!api?.disconnect) return false;
+  const result = await walletRequest(() => api.disconnect(), 8000, "Disconnect timed out.");
+  return !!result && !result.error;
+}
+export async function signStep(order, summary, log, save, escalate = false, expectedAccount) {
   const S = StellarSdk,
     net = S.Networks.TESTNET,
     server = new S.rpc.Server("https://soroban-testnet.stellar.org");
   if (order.pending) return poll();
   const active = await connect(),
     keys = order.accounts;
+  if (expectedAccount && expectedAccount !== active)
+    throw Error("Varial changed accounts. Use Switch account to confirm the new address.");
   if (
     !keys.every((a) => S.StrKey.isValidEd25519PublicKey(a)) ||
     new Set(keys).size !== 3

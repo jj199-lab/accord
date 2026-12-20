@@ -1,4 +1,4 @@
-# ACCORD 1.0 · Procurement settlement on Stellar
+# ACCORD 1.1 · Procurement settlement on Stellar
 
 A hospital orders gloves. The shipment arrives with only 90 days of shelf life remaining. Should the supplier receive full payment?
 
@@ -6,9 +6,15 @@ In this illustrative order, both sides agreed to 65% at 90 days. On 4,500 of acc
 
 [Open ACCORD](https://accord-stellar-desk.hummingchinchilla8.chatgpt.site/) · [Verify a settlement](https://accord-stellar-desk.hummingchinchilla8.chatgpt.site/#proof)
 
+## Verify without a wallet
+
+[Check the recorded USDC order](https://accord-stellar-desk.hummingchinchilla8.chatgpt.site/?verify=CCFU24YBTOR7V4GE3HSRK4AF5CBI3AEY3L4O35QRLIFPEE4H5S3GSCOW#proof) or paste another ACCORD contract ID in Verification. The verifier checks the deployed code and reconciles the contract balances. It reads the current contract state, which does not distinguish a joint resolution from an arbitrator decision. Testnet data can expire.
+
+Closed orders have a one-page settlement certificate. Its QR code reopens the verifier on the originating host. Use the public site to share externally. Practice certificates are labeled simulations. For a walkthrough, select each signer in the homepage practice panel and adjust the final award. No wallet opens.
+
 ## Three-account wallet run · USDC
 
-The buyer funded 10 test USDC. Nine of ten gloves arrived, including one disputed unit. Eight accepted units earned 65% each under the shelf-life rule. Confirmation paid 5.20 to the supplier and returned 3.80 to the buyer. Arbitration split the last 1.00 into 0.30 and 0.70. Final balances were **5.50 paid, 4.50 refunded, zero held**.
+The buyer funded 10 test USDC. Nine of ten boxes of gloves arrived, including one disputed unit. Eight accepted units earned 65% each under the shelf-life rule. Confirmation paid 5.20 to the supplier and returned 3.80 to the buyer. Arbitration split the last 1.00 into 0.30 and 0.70. Final balances were **5.50 paid, 4.50 refunded, zero held**.
 
 [Seven transactions](ACCORD-USDC-receipt.md) · [USDC settlement data](ACCORD-USDC-evidence.json) · v0.8, before file evidence
 
@@ -57,7 +63,7 @@ Visit http://127.0.0.1:4178 in the same computer's browser. No API key, real tok
 
 ### Interactive demo
 
-Move the shelf-life slider. Try an inspection creates a new local example with the selected remaining days on the first lot. The preview refers only to that lot. The full inspection includes two other lots. At 100 days the first lot pays 2,925 and all three pay 6,765 before arbitration. Submit, confirm and allocate 400 of the 600 held. The order closes with 7,165 to the supplier and 2,835 to the buyer. Local mode needs no wallet.
+Move the shelf-life slider. “Try a larger example” creates a new local example with the selected remaining days on the first lot. The preview refers only to that lot. The full inspection includes two other lots. At 100 days the first lot pays 2,925 and all three pay 6,765 before arbitration. Submit, confirm and allocate 400 of the 600 held. The order closes with 7,165 to the supplier and 2,835 to the buyer. Local mode needs no wallet.
 
 Open Dashboard for the searchable order register and financial totals. Choose Local simulations or Testnet records separately. The dashboard uses this browser's last recorded snapshots, excludes drafts from totals and counts escrow as released when paid or refunded. Refresh from Stellar on individual orders before relying on balances. Disposable runs from a simulation do not overwrite the local example. To open them use the emitted contract ID. The Verification center compares the bundled example's participants and final amounts against current ledger state. It does not attest to the physical shipment or verify every historical transaction.
 

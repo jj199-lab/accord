@@ -3,6 +3,7 @@ import http from "node:http";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import { validate } from "./model.mjs";
+
 const files = new Map(
   [
     "app.mjs",
@@ -16,6 +17,7 @@ const files = new Map(
     "evidence.json",
   ].map((n) => ["/" + n, n]),
 );
+files.set("/qr.js","node_modules/qrcode-generator/dist/qrcode.js");
 files.set(
   "/sdk.js",
   "node_modules/@stellar/stellar-sdk/dist/stellar-sdk.min.js",
@@ -57,7 +59,7 @@ http
       );
       return res.end(fs.readFileSync(files.get(req.url)));
     }
-    if (req.method === "GET" && req.url === "/") {
+    if (req.method === "GET" && req.url.split("?")[0] === "/") {
       res.setHeader("Content-Type", "text/html; charset=utf-8");
       return res.end(fs.readFileSync("index.html"));
     }

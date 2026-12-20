@@ -980,3 +980,109 @@ body #receipt[open] form{display:none!important}
  #receipt[open] a{display:block!important}
 }
 @media(prefers-reduced-motion:no-preference){#bar span{transition:width .5s ease}}
+
+/* Shared application palette and workspace components */
+@media screen {
+:root {
+ --bg:#f8f7f3;--panel:#fff;--ink:#211737;--muted:#635d73;--edge:#e6e2ed;
+ --green:#6034cf;--wash:#eee8ff;--soft:#f7f5fc;--navy:#201638;
+ --success:#087456;--shade:0 6px 24px #25134106
+}
+:root[data-theme=dark] {
+ --bg:#130f21;--panel:#201933;--ink:#f6f3ff;--muted:#c1bad5;--edge:#403655;
+ --green:#c3aaff;--wash:#39285f;--soft:#2a2141;--navy:#181128;--success:#80ebc2;
+}
+body:not(.landing){font-family:Arial,sans-serif;line-height:1.55}
+body:not(.landing) :is(h1,h2,h3){color:var(--ink);letter-spacing:-.045em;line-height:1.13}
+body:not(.landing) h1{font-size:clamp(34px,4vw,55px);margin:6px 0 16px}
+body:not(.landing) h2{font-size:clamp(21px,2vw,28px)}
+body:not(.landing) :is(button,select,input){font-family:inherit;border-color:var(--edge)}
+body:not(.landing) button{border-radius:23px;padding:10px 17px;font-weight:600}
+body:not(.landing) button:is(.primary,#new,#connect,#trial),#rail a.current{background:#6640df;color:white;border-color:transparent}
+body:not(.landing) button:not(:disabled):hover{background:var(--wash);color:var(--green)}
+body:not(.landing) :is(input,select){border-radius:12px}
+body:not(.landing) input:focus-visible,button:focus-visible{outline-color:#916dff}
+#rail{background:radial-gradient(ellipse at 0 120%,#43247c,transparent 53%),var(--navy)}
+#rail a{color:#ddd6f0;border-radius:15px}
+#rail a:hover{background:#412e66;color:white}
+#rail .wordmark{letter-spacing:2px}
+#rail small,.railend p{color:#c7bcdd}
+#rail .wordmark svg{stroke:#b49aff}
+#rail .network{color:#7df4c9}
+body:not(.landing) header{background:var(--bg)}
+body:not(.landing) section,#resolution,#lookup,#queue,#sessionBar:not([hidden]),#walletStatus:not([hidden]){
+ border:1px solid var(--edge);border-radius:22px;box-shadow:var(--shade)
+}
+#sessionBar:not([hidden]),#walletStatus:not([hidden]){background:var(--wash);color:var(--ink);padding:12px}
+#resolution,#lookup,#queue{padding:20px;margin:15px 0;background:var(--panel)}
+#resolution{background:var(--wash)}
+#resolution>div{height:12px;background:#9467ff;border-radius:20px;overflow:hidden}
+#resolution i{display:block;margin:0;background:#18ac87;height:100%;transition:width .25s}
+#resolution p:last-child{font-size:13px}
+#overview>section:first-of-type,#proof .validator,#orders section.hero{
+ background:radial-gradient(ellipse at 92% -40%,#6744c3,transparent 68%),linear-gradient(125deg,#201634,#332458);
+ color:white;border-color:transparent
+}
+#overview>section:first-of-type :is(h2,p,small),#proof .validator :is(h2,p,small,h3),.hero small{color:#e6defb}
+#proof .validator a,#proof .validator .pass,#overview>section:first-of-type h2,.hero #status{color:#91f6cc!important}
+#proof .validator .primary{background:#94f6cf;color:#201638}
+#metrics .tile,.facts .tile{background:#ffffff12;border:1px solid #ffffff1c;color:white}
+#metrics .tile b,.facts .tile b{color:white;letter-spacing:-.04em}
+#metrics .tile:nth-child(2) b,.facts .tile:nth-child(2) b{color:#91f6cc}
+#metrics .tile:last-child b,.facts .tile:last-child b{color:#ffcf84}
+#progress>div,#register>button,#log div,#links a{border-color:var(--edge)}
+#register>button{background:var(--soft);margin-top:9px;border-radius:14px}
+#register:empty:after{content:"No orders yet. Create one to get started."}
+#workspace #savings,.pass{color:var(--success)!important}
+#workspace :is(details,#terms),#filesPanel{background:var(--soft);border:1px solid var(--edge);border-radius:16px}
+#workspace #terms{padding:14px}
+#workspace th{letter-spacing:.08em}
+#steps .active{border-color:#855bff;background:var(--wash);border-radius:10px 10px 0 0}
+#verifyForm input{flex:1;min-width:min(100%,240px)}
+.options,.facts,#verified:not(:empty){margin-top:16px}
+#verified{overflow-wrap:anywhere}
+#verified button{margin-top:14px}
+#verified .checking{padding:15px;border-radius:10px;background:linear-gradient(100deg,#ffffff10,#ffffff32,#ffffff10);background-size:200%;animation:scan 1.6s linear infinite}
+@keyframes scan{to{background-position:200%}}
+#liveReceipt{width:min(96%,640px);max-height:90vh;overflow:auto;border:none;padding:26px;border-radius:22px;color:var(--ink);background:var(--panel)}
+#liveReceipt .tile,#liveReceipt .tile b{background:var(--soft);color:var(--ink)}
+#liveReceipt::backdrop{background:#130a2bbb}
+#liveReceipt form{margin-top:18px}
+.practice,.journey{padding:clamp(20px,4vw,50px);border-radius:26px;background:#eee9ff;margin:30px 0}
+.practice h3{font-size:26px;letter-spacing:-.04em;margin:16px 0}
+#decision{color:#201638;max-width:500px;margin:16px 0}
+#decision input{accent-color:#6034cf}
+#resetPractice,#explore button{background:white;color:#372365}
+.journey{background:#221739;color:white}
+.journey h2,.journey p{color:white}
+.journey small{color:#90efcd}
+#explore{display:flex;flex-wrap:wrap;gap:8px}
+#explore [aria-pressed=true]{background:#90efcd}
+#exampleStep{margin-top:24px;font-size:18px;min-height:60px;max-width:660px}
+@media(max-width:760px){
+ #rail a{padding:8px 4px;font-size:12px}
+ #proof section,#overview section,#orders section{padding:16px}
+ #workspace .flex,#verifyForm,.options{gap:8px}
+ body:not(.landing) button{padding:10px 12px}
+ #overview>section:first-of-type .flex h2{width:100%}
+ #verifyForm input{width:100%}
+ #metrics{grid-template-columns:1fr}
+ #metrics .tile{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:12px}
+ .practice button{margin:4px 0}
+}
+@media(prefers-reduced-motion:no-preference){
+ .chapter,.pair,.journey{transition:opacity .55s,transform .55s}
+ .entering{opacity:0;transform:translateY(18px)}
+ #register button:hover{transform:translateY(-2px)}
+}
+}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,116px),1fr));gap:8px}
+#printBody{overflow-wrap:anywhere}
+#printBody svg{display:block;background:white;max-width:100%;height:150px;width:150px;fill:black;stroke:none}
+@media print{
+ body:has(#liveReceipt[open])>*:not(#liveReceipt),#liveReceipt form{display:none!important}
+ #liveReceipt[open]{display:block!important;position:static;overflow:visible;max-height:none;width:100%;max-width:none;border:none;padding:8mm}
+ #liveReceipt[open] a{display:block!important}
+ #liveReceipt .tile{padding:6px}
+ #liveReceipt .tile b{font-size:16px}
+}

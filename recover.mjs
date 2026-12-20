@@ -28,7 +28,7 @@ export async function recover(id) {
     !inst ||
     Buffer.from(inst.executable.wasmHash.value).toString("hex") !== digest
   )
-    throw Error("Expected a deployed ACCORD 0.3 contract on Stellar testnet.");
+    throw Error("This is not a supported ACCORD order on Stellar Testnet.");
   const entry = inst.storage?.find((pair) => scValToNative(pair.key) === 0);
   if (!entry) throw Error("Order has not been funded.");
   const state = scValToNative(entry.val);

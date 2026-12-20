@@ -118,10 +118,18 @@
  <small>ONE ORDER · THREE SIGNERS</small><h2>Who decides what?</h2>
  <div class="actions" id="partiesDemo"><button aria-pressed="true">Buyer</button><button aria-pressed="false">Supplier</button><button aria-pressed="false">Arbitrator</button></div>
  <p id="authority" aria-live="polite"></p>
- <p class="hint">The contract applies the terms. People verify the goods. A file fingerprint helps detect changes to evidence.</p>
+ <div class="practice"><small>Practice together · Simulated 10 USDC</small>
+<h3 id="roleTask"></h3><p id="roleStatus" aria-live="polite"></p>
+<label id="decision" hidden>Supplier share of the disputed 1 USDC<input type="range" min="0" max="100" value="30" id="awardPractice"></label>
+<button id="roleAction"></button> <button id="resetPractice">Start over</button></div>
+<p class="hint">The contract applies the terms. People verify the goods. A file fingerprint helps detect changes to evidence.</p>
  <button id="tour">Try a larger example · 10,000 XLM</button>
  </div>
- <div class="pair"><div><h2>By email</h2><p>One damaged box can stall the whole invoice while both teams compare records.</p></div><div><h2>With ACCORD</h2><p>Once both sides confirm this example, 9 USDC moves immediately. Only 1 USDC awaits a decision.</p></div></div>
+ <div class="journey">
+<small>WHY ACCORD</small><h2>One damaged box. One dollar on hold.</h2>
+<p>Explore the steps of a 10 USDC order. Each participant signs only their part.</p>
+<div id="explore"></div><div id="exampleStep" aria-live="polite"></div>
+</div><div class="pair"><div><h2>By email</h2><p>One damaged box can stall the whole invoice while both teams compare records.</p></div><div><h2>With ACCORD</h2><p>Once both sides confirm this example, 9 USDC moves immediately. Only 1 USDC awaits a decision.</p></div></div>
  <div class="chapter"><small>WHERE IT FITS</small><h2>From clinics to cargo.</h2>
  <div class="uses"><div><b>Medical supplies</b><p>Agree on shelf-life discounts before gloves ship.</p></div><div><b>Food and beverage</b><p>Separate spoiled cartons from the rest of a delivery.</p></div><div><b>Cross-border imports</b><p>Give a Nigerian buyer and an overseas supplier one shared settlement record.</p></div></div>
  <p>Stellar lets both parties check transfers and settle with low network fees.</p>
@@ -172,8 +180,13 @@
       </div>
       <div id="proof" hidden>
         <small>Stellar testnet</small>
-        <h1>Verification center</h1><button id="import">Verify another contract ID</button>
-        <section><small>Three accounts · 20 December 2026 · v0.8</small><h2>10 USDC wallet settlement</h2><p>Eight accepted gloves earned 5.20 USDC. The buyer recovered 3.80 before arbitration. The final 1.00 split brought the supplier to 5.50 and the buyer to 4.50, leaving zero held.</p><div class="flex"><button id="certificate">Print USDC receipt</button>
+        <h1>Verification center</h1><section class="validator">
+<small>Independent verification</small><h2>Check a Stellar order</h2>
+<p>Read the contract directly from Stellar Testnet. No wallet or saved order needed.</p>
+<form id="verifyForm" class="flex"><input id="verifyId" required aria-label="Testnet contract ID" placeholder="Paste the contract ID beginning with C" maxlength="56"><button class="primary" id="checkId">Verify contract</button></form>
+<div class="flex options"><button id="sampleId">Try the 10 USDC order</button><button id="import">Open in order desk</button></div>
+<div id="verified" role="status"></div></section>
+        <section><small>Three accounts · 20 December 2026 · v0.8</small><h2>10 USDC wallet settlement</h2><p>Eight accepted boxes of gloves earned 5.20 USDC. The buyer recovered 3.80 before arbitration. The final 1.00 split brought the supplier to 5.50 and the buyer to 4.50, leaving zero held.</p><div class="flex"><button id="certificate">Print USDC receipt</button>
 <dialog id="receipt"><h2>ACCORD · Settlement receipt</h2>Stellar Testnet · 20 December 2026 · Test assets only
 <h3>10.00 USDC funded</h3><p>Supplier 5.50 · Buyer 4.50 · Held 0.00 USDC</p>
 <p>Arbitration allocated 0.30 to the supplier and 0.70 to the buyer.</p>Contract<br>CCFU24YBTOR7V4GE3HSRK4AF5CBI3AEY3L4O35QRLIFPEE4H5S3GSCOW<p>Buyer<br>GBPH6MCFLYEJGDVKYUCBKVIPNGNPE6YBRDEYSDG5O27TYX72PXGBFGYK</p><p>Supplier<br>GCJ5GK6M4WKGB5XGW4P3QMECSNZVMJ6S6YBHOXOLYOEXJ4ODPYIQS5WD</p><p>Arbitrator<br>GDYLJXLBXWJZ5XR3V4T3LHDLXEWLQID5BHAJWF3LTEEEU2OX35WRHX7V</p>
@@ -216,7 +229,7 @@
             <input
               id="cid"
               aria-label="Contract ID"
-              placeholder="Paste a v0.3–1.0 testnet contract ID"
+              placeholder="Paste a v0.3–1.1 testnet contract ID"
             /><button id="fetchOrder" class="primary">Load from Stellar</button
             ><button id="example">View verified example</button>
           </div>
@@ -244,12 +257,12 @@
           <span id="ledger"></span> <button id="copy">Copy order ID</button>
           <button id="sync">Refresh from Stellar</button>
         </div>
-        <div id="steps"></div>
+        <div id="steps"></div><div hidden id="resolution"><small>Arbitration</small><h2>Allocate the remaining escrow</h2><p id="awardText"></p><div><i></i></div><p>Only the held balance can be divided. Prior payments stay final.</p></div>
         <section id="workspace">
           <div class="flex">
             <h2 id="heading"></h2>
             <div class="flex">
-              <button id="pdf" class="primary" hidden>Download PDF</button
+              <button id="liveCert" hidden>Settlement certificate</button><button id="pdf" class="primary" hidden>Download PDF</button
               ><button id="print">Print</button
               ><button id="export">JSON</button>
             </div>
@@ -335,10 +348,11 @@
         </section>
       </div>
       <footer>
-        ACCORD 1.0 · Test assets only · Stellar is the source of truth for signed settlements. Drafts and simulations stay in this browser. · Never enter private keys.
+        ACCORD 1.1 · Test assets only · Stellar is the source of truth for signed settlements. Drafts and simulations stay in this browser. · Never enter private keys.
       </footer>
     </main>
-    <script src="/sdk.js"></script>
+    <dialog id="liveReceipt"><div id="printBody"></div><form method="dialog"><button type="button" id="printLive" class="primary">Print or save PDF</button> <button>Close</button></form></dialog>
+    <script src="/qr.js"></script><script src="/sdk.js"></script>
     <script src="/wallet.js"></script>
     <script type="module" src="/app.mjs"></script>
   </body>

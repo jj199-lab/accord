@@ -340,6 +340,8 @@ function update() {
   $("message").textContent = "";
   $("status").textContent = labels[a];
   $("next").disabled = false;
+  $("liveCert").hidden=a!==5;
+  $("resolution").hidden=a!==4;
   $("pdf").hidden = a !== 5;
   $("pdf").disabled = false;
   $("print").disabled = false;
@@ -390,8 +392,12 @@ function update() {
         $("life" + i).className = days < o.minimum ? "warn" : "pass";
       });
     if (a === 4) {
+      $("awardText").textContent="Enter an award within the hold.";
+      $("resolution").querySelector("i").style.width="0";
       if (!Number.isSafeInteger(o.award) || o.award < 0 || o.award > s.held)
         throw Error("Enter an award from 0 to " + fmt(s.held) + ".");
+      $("awardText").textContent=fmt(s.held)+" "+unit(o)+" held · Supplier "+fmt(o.award)+" · Buyer "+fmt(s.held-o.award);
+      $("resolution").querySelector("i").style.width=(100*o.award/s.held)+"%";
       $("rule").textContent =
         "Return to buyer · " + fmt(s.held - o.award) + " " + unit(o);
     }
@@ -963,13 +969,13 @@ function dashboard() {
     tile("Funded · "+currency, fmt(sum)) +
     tile("Paid to suppliers", fmt(totals[0])) +
     tile("Still in escrow", fmt(totals[2]));
-  const colors = ["#18ac87", "#84a8e8", "#f9bb63"];
+  const colors = ["#18ac87", "#9675ff", "#f9bb63"];
   const first = sum ? (totals[0] * 100) / sum : 0,
     second = sum ? ((totals[0] + totals[1]) * 100) / sum : 0;
   const fill = sum
     ? "conic-gradient(#18ac87 0 " +
       first +
-      "%,#84a8e8 " +
+      "%,#9675ff " +
       first +
       "% " +
       second +
@@ -1051,6 +1057,7 @@ $("create").onclick = () => {
   location.hash = "orders";
 };
 $("import").onclick = () => {
+  $("cid").value=$("verifyId").value.trim();
   location.hash = "orders";
   $("lookup").hidden = false;
 };
@@ -1227,13 +1234,14 @@ window.addEventListener("hashchange",()=>{pauseDemo();draw()});
 const rolesDemo=[...document.querySelectorAll("#partiesDemo button")];
 rolesDemo.forEach((btn,i)=>btn.onclick=()=>{
  rolesDemo.forEach(b=>b.setAttribute("aria-pressed",String(b===btn)));
+ practiceView(i);
  $("authority").textContent=[
  "The hospital funds 10 USDC and signs the inspection. It can attach photos and flag damage. The buyer cannot release its own refund.",
  "The supplier invoices the order and signs the proposed split. Counter-evidence can accompany confirmation. It cannot reopen the agreed payments or freeze additional funds.",
  "The account chosen when the order was funded can divide only what remains in escrow between buyer and supplier. Here that’s 1 USDC. If an unconfirmed order escalates after seven days, the entire balance can be at stake. The arbitrator cannot pay themselves. Both parties can also jointly settle through the contract."
  ][i];
 });
-rolesDemo[0].click();
+
 $("certificate").onclick=()=>$("receipt").showModal();
 draw();
 $("paper").onclick=()=>window.print();
@@ -1321,3 +1329,115 @@ $("usdcProof").onclick=()=>{
   location.hash="orders";
   loadShared("CCFU24YBTOR7V4GE3HSRK4AF5CBI3AEY3L4O35QRLIFPEE4H5S3GSCOW");
 };
+
+// The rehearsal has its own state and never opens a signing session.
+const tasks=[
+ [0,"Fund 10 USDC","10 boxes at 1 USDC each. No funds released."],
+ [1,"Issue invoice","10 USDC in escrow. Invoice the agreed price."],
+ [0,"Submit inspection","Nine received. Eight eligible at 65%, one damaged and disputed."],
+ [1,"Confirm split","Release 5.20 to the supplier, refund 3.80 and retain 1.00 for review."],
+ [2,"Resolve dispute","Divide only the remaining 1 USDC."]
+];
+let practiceStage=0, viewer=0;
+function practiceView(index){
+ viewer=index;
+ const task=tasks[practiceStage], award=Number($("awardPractice").value);
+ const allowed=task && index===task[0];
+ $("decision").hidden=!(allowed && practiceStage===4);
+ $("roleTask").textContent=task?rolesDemo[task[0]].textContent+" · "+task[1]:"Order settled";
+ $("roleStatus").textContent=task?task[2]+(practiceStage===4?" Supplier "+fmt(award)+" · Buyer "+fmt(100-award):""):
+ "Supplier "+fmt(520+award)+" · Buyer "+fmt(480-award)+" · Held 0.00 USDC";
+ $("roleAction").hidden=!task;
+ $("roleAction").textContent=task?(allowed?task[1]:"Switch to "+rolesDemo[task[0]].textContent):"";
+}
+$("awardPractice").oninput=()=>practiceView(viewer);
+$("resetPractice").onclick=()=>{practiceStage=0;$("awardPractice").value=30;rolesDemo[0].click()};
+$("roleAction").onclick=()=>{
+ const task=tasks[practiceStage];
+ if(!task)return;
+ if(task[0]!==viewer)return rolesDemo[task[0]].click();
+ practiceStage++;
+ practiceView(viewer);
+};
+rolesDemo[0].click();
+["Escrow","Inspection","Confirmation","Arbitration","Settlement"].forEach((label,i)=>{
+ const btn=document.createElement("button");
+ btn.textContent=label;
+ btn.onclick=()=>{
+   for(const el of $("explore").children)el.setAttribute("aria-pressed",String(btn===el));
+   $("exampleStep").textContent=scenes[i][1]+" "+["10.00 held","10.00 still held","9.00 released","1.00 allocated","5.50 paid · 4.50 refunded · 0 held"][i]+" USDC";
+ };
+ $("explore").append(btn);
+ if(!i)btn.click();
+});
+function publicLink(id){
+ const url=new URL("/",location.origin);
+ url.searchParams.set("verify",id);
+ return url.href+"#proof";
+}
+function settlement(order){
+ const s=calc(order,order.inspected??today()), amounts=reconcile(order,s);
+ const hold=order.escalated?s.total:s.held;
+ const result=order.stage!==5?(order.stage===4?"Resolution pending":"Awaiting agreement"):
+ hold?"Final allocation of held funds · "+fmt(order.award)+" to supplier · "+fmt(hold-order.award)+" to buyer":"No disputed balance";
+ return '<h3>'+esc(unit(order))+' · '+(order.stage===5?"Closed":"Open")+'</h3><div class="facts">'+
+ ["Funded","Supplier","Buyer refund","Held"].map((label,i)=>tile(label,fmt([s.total,...amounts][i]))).join("")+
+ '</div><p>'+result+'</p>';
+}
+function showReceipt(order){
+ const wallet=order.mode==="wallet";
+ if(order.stage!==5)throw Error("Only a closed order has a final certificate.");
+ $("printBody").innerHTML='<small>ACCORD / '+(wallet?"Stellar Testnet · ledger "+Number(order.ledger):"Local simulation · no on-chain payment")+
+ '</small><h2>Settlement certificate</h2>'+settlement(order);
+ if(wallet){
+   const link=publicLink(order.contract);
+   const qr=qrcode(0,"M");
+   qr.addData(link);qr.make();
+   const rows=["Contract","Buyer","Supplier","Arbitrator"].map((role,i)=>'<p>'+role+'<br><code>'+esc([order.contract,...order.accounts][i])+'</code></p>');
+   $("printBody").insertAdjacentHTML("beforeend",rows.join("")+'<a href="'+esc(link)+'">'+qr.createSvgTag({cellSize:3,margin:12})+'<br>Scan to recheck the contract on Stellar Testnet</a>');
+ }
+ $("liveReceipt").showModal();
+}
+$("liveCert").onclick=()=>withReport(()=>showReceipt(o));
+let checkIndex=0;
+$("verifyId").oninput=()=>{checkIndex++;$("verified").replaceChildren();$("checkId").disabled=false};
+$("verifyForm").onsubmit=async e=>{
+ e.preventDefault();
+ const id=$("verifyId").value.trim(),token=++checkIndex, panel=$("verified");
+ $("checkId").disabled=true;
+ panel.innerHTML='<p class="checking">Reading the Stellar Testnet ledger…</p>';
+ let timeout;
+ try{
+   const data=await Promise.race([readOrder(id),new Promise((_,reject)=>{timeout=setTimeout(()=>reject(Error("Ledger request timed out. Please retry.")),20000)})]);
+   if(token!==checkIndex)return;
+   if(data.contract!==id||data.mode!=="wallet")throw Error("Unexpected contract response.");
+   panel.innerHTML='<p class="pass">Verified on Stellar Testnet · Ledger '+Number(data.ledger)+'</p>'+settlement(data)+
+     '<a href="'+esc(publicLink(id))+'">Share this order</a> · <a target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/contract/'+id+'">Stellar Expert</a>';
+   if(data.stage===5){
+     const button=document.createElement("button");
+     button.textContent="Settlement certificate";
+     button.onclick=()=>showReceipt(data);
+     panel.append(document.createElement("br"),button);
+   }
+ }catch(err){
+   if(token===checkIndex)panel.textContent="Unable to verify. "+err.message+" Check the ID and retry. Testnet records can expire.";
+ }finally{
+   clearTimeout(timeout);
+   if(token===checkIndex)$("checkId").disabled=false;
+ }
+};
+$("sampleId").onclick=()=>{
+ $("verifyId").value="CCFU24YBTOR7V4GE3HSRK4AF5CBI3AEY3L4O35QRLIFPEE4H5S3GSCOW";
+ $("verifyForm").requestSubmit();
+};
+const linkId=new URLSearchParams(location.search).get("verify");
+if(linkId && location.hash==="#proof"){
+ $("verifyId").value=linkId;
+ $("verifyForm").requestSubmit();
+}
+if("IntersectionObserver" in window){
+ const observer=new IntersectionObserver(entries=>entries.forEach(({target,isIntersecting})=>{
+   if(isIntersecting){target.classList.remove("entering");observer.unobserve(target)}
+ }));
+ document.querySelectorAll(".chapter,.pair,.journey").forEach(el=>{el.classList.add("entering");observer.observe(el)});
+}

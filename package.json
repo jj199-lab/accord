@@ -2,7 +2,8 @@
   "dependencies": {
     "@stellar/stellar-sdk": "^17.5.0",
     "@stellar/varial-sdk": "^7.0.0",
-    "pdf-lib": "^1.17.1"
+    "pdf-lib": "^1.17.1",
+    "qrcode-generator": "^2.0.4"
   },
   "scripts": {
     "start": "node server.mjs",
@@ -12,6 +13,6 @@
     "web": "node build-web.mjs",
     "signing-check": "node signing-check.mjs"
   },
-  "version": "0.8.0",
+  "version": "1.1.0",
   "license": "Apache-2.0"
 }

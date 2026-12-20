@@ -3,6 +3,7 @@ import {createHash} from 'node:crypto'
 const dir='dist/'
 mkdirSync(dir,{recursive:true})
 const vendor={
+ "qr.js":"qrcode-generator/dist/qrcode.js",
  'sdk.js':'@stellar/stellar-sdk/dist/stellar-sdk.min.js',
  'pdf.js':'pdf-lib/dist/pdf-lib.min.js',
  'varial.js':'@stellar/varial-sdk/build/index.min.js'

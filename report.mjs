@@ -185,7 +185,7 @@ export async function download(order) {
       grey,
     );
     box(36, 787, 523, 1, pale);
-    text("ACCORD   /   0.9", 36, 807, 9, bold, navy);
+    text("ACCORD   /   1.1", 36, 807, 9, bold, navy);
     text(i + 1 + " / " + count, 559, 807, 9, bold, navy, true);
   }
   if(order.roots?.inspect || order.roots?.confirm){

@@ -1111,3 +1111,14 @@ body .keyChip button{font-size:13px;padding:6px 12px}
  .keyChip code:first-child,.keyChip button,#receiptsNav{display:none!important}
  .keyChip .fullKey{display:inline!important;font-size:11px}
 }
+
+#home .whyStellar{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:28px;background:#aff4d7;border-radius:22px;padding:28px;margin:36px 0}
+#home .whyStellar h3{font-size:26px;letter-spacing:-1px;margin:0}
+#home .whyStellar p{color:#211737;margin:0;max-width:none}
+#home .limits{margin:72px 0 44px}
+#home .limits details{background:transparent;border:0;border-top:1px solid #d8d3e1;border-radius:0;padding:0;color:#211737}
+#home .limits summary{padding:21px 0;font-size:clamp(18px,2vw,22px);letter-spacing:-.03em;color:#211737}
+#home .limits summary::marker{color:#6539df}
+#home .limits p{margin:0 0 20px;max-width:790px;font-size:17px}
+#home .limits a{display:inline-block;padding:14px 0}
+@media(max-width:680px){#home .whyStellar{grid-template-columns:1fr;gap:12px;padding:22px}#home .limits{margin-top:48px}}

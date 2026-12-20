@@ -849,3 +849,22 @@ summary {
     transition: none !important;
   }
 }
+
+#walletStatus:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  margin: 0 auto 12px;
+  width: min(1240px, 93%);
+  padding: 12px 16px;
+  background: var(--wash);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+}
+#walletText { flex: 1 1 320px; }
+#walletClose { padding: 5px 10px; font-size: 13px; }
+@media print { #walletStatus:not([hidden]) { display: none; } }

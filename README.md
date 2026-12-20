@@ -78,7 +78,7 @@ Run npm run signing-check to create a fresh testnet order using temporary in-pro
 
 ## Release 0.7
 
-See [the review](ACCORD-v0.7-review.md) for evidence and limitations. Use npm start to test this version. The hosted link above is the earlier 0.6 deployment. The final wallet report controls now require a working Stellar connection. Refresh the order if the live record differs. The Soroban contract and storage key are unchanged.
+See [the review](ACCORD-v0.7-review.md) for evidence and limitations. Use npm start to test this version. The hosted link above serves the 0.7 release with wallet connection feedback. The final wallet report controls now require a working Stellar connection. Refresh the order if the live record differs. The Soroban contract and storage key are unchanged.
 
 ## Manual wallet acceptance test
 

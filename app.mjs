@@ -521,18 +521,36 @@ $("history").onchange = (e) => {
   o = records[+e.target.value];
   render();
 };
+function walletNotice(text, help = false) {
+  $("walletText").textContent = text;
+  $("walletHelp").hidden = !help;
+  $("walletStatus").hidden = false;
+}
+$("walletClose").onclick = () => { $("walletStatus").hidden = true; };
 $("connect").onclick = async () => {
+  if (busy) return;
+  const button = $("connect");
+  const draft = o;
+  button.disabled = true;
+  button.textContent = "Connecting…";
+  button.removeAttribute("title");
+  walletNotice("Checking for Varial. If prompted, approve access in your extension.");
   try {
     const k = await connect();
-    $("message").textContent="";
-    $("connect").title=k; $("connect").textContent = k.slice(0, 6) + "…" + k.slice(-4);
-    if (!o.stage && !o.pending) {
+    const short = k.slice(0, 6) + "…" + k.slice(-4);
+    button.title = k;
+    button.textContent = short;
+    if (o === draft && !o.stage && !o.pending && !busy && !o.contract) {
       o.accounts[0] = k;
       o.mode = "wallet";
       render();
     }
+    walletNotice("Connected to Stellar Testnet · " + short);
   } catch (e) {
-    $("message").textContent = e.message;
+    button.textContent = "Connect Varial";
+    walletNotice(e.message || "Connection failed. Unlock Varial and retry.", true);
+  } finally {
+    button.disabled = false;
   }
 };
 $("next").onclick = async () => {
@@ -953,6 +971,7 @@ function route() {
     : "home";
   document.body.classList.toggle("landing", view === "home");
   $("connect").hidden = view !== "orders";
+  if (view !== "orders") $("walletStatus").hidden = true;
   document.title =
     "ACCORD · " +
     {

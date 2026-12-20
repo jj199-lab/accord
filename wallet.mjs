@@ -1,14 +1,29 @@
 import { policy } from "./model.mjs";
 // Browser-only. Signing stays in the user's testnet extension.
+async function walletRequest(request, ms, message) {
+  let timer;
+  try {
+    return await Promise.race([
+      request(),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(Error(message)), ms);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 export async function connect() {
   const api = window.freighterApi;
-  if (!api || !(await api.isConnected()).isConnected)
+  if (!api) throw Error("Wallet client failed to load. Reload ACCORD and try again.");
+  if (!(await walletRequest(() => api.isConnected(), 5000,
+    "No response from Varial. Check extension access for this site, then reload.")).isConnected)
     throw Error(
-      "Install or enable a Varial wallet extension, then select testnet.",
+      "Varial not detected. Install or enable the extension in this browser profile, allow access to this site, then reload.",
     );
-  const { address, error } = await api.requestAccess();
+  const { address, error } = await walletRequest(() => api.requestAccess(), 60000, "Connection timed out. Unlock Varial and check its pending requests before retrying.");
   if (error || !address) throw Error("Wallet access declined.");
-  const network = await api.getNetwork();
+  const network = await walletRequest(() => api.getNetwork(), 8000, "Could not read the network. Unlock Varial and retry.");
   if (network.networkPassphrase !== StellarSdk.Networks.TESTNET)
     throw Error("Switch your wallet to Stellar Testnet.");
   return address;

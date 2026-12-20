@@ -3,6 +3,26 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <style>
+      #startup { display:none }
+      html.starting body > :not(#startup) { display:none!important }
+      html.starting #startup { display:grid;place-content:center;justify-items:center;gap:14px;position:fixed;inset:0;background:#fbfaf6;color:#211737;font:16px Arial,sans-serif }
+      #startup span { font-weight:700;letter-spacing:3px;color:#6539df }
+      #startup a { color:inherit;padding:12px }
+      html.starting[data-theme="dark"] #startup {background:#130f21;color:#f6f3ff}
+      html.starting[data-theme="dark"] #startup span {color:#c3aaff}
+    </style>
+    <script>
+      if (["#overview","#orders","#proof"].includes(location.hash)) {
+        document.documentElement.classList.add("starting");
+        setTimeout(() => {
+          if (document.documentElement.classList.contains("starting")) {
+            document.getElementById("startupNote").textContent="Still opening ACCORD. Check your connection.";
+            document.getElementById("retryStart").hidden=false;
+          }
+        },12000);
+      }
+    </script>
     <title>ACCORD · Fair payments for imperfect deliveries</title>
 <meta property="og:title" content="ACCORD · Fair payments for imperfect deliveries">
 <meta property="og:description" content="Try an interactive medical supply order and verify its settlement on Stellar Testnet.">
@@ -11,6 +31,7 @@
     <link rel="stylesheet" href="/studio.css" />
   </head>
   <body class="landing">
+    <div id="startup" role="status"><span>ACCORD</span><div id="startupNote">Opening workspace…</div><a id="retryStart" hidden href="" onclick="location.reload();return false">Reload this page</a></div>
     <aside id="rail">
       <a href="#home" class="wordmark"
         ><svg
@@ -85,7 +106,7 @@
 <tr><th>Refund</th><td id="back"></td><td id="returnAmt"></td></tr>
 <tr><th>Held</th><td>1 damaged box</td><td>1.00</td></tr>
 </tbody></table>
-<div class="actions"><button id="play">Run the demo</button><a href="#orders">Launch ACCORD</a></div>
+<div class="actions"><button id="play">Run the demo</button><a href="#overview">Launch ACCORD</a></div>
  <p class="hint">Interactive simulation · No wallet required</p>
  </div>
  <div class="scene">

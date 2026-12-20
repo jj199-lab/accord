@@ -22,3 +22,4 @@ jobs:
       - run: python test_final.py
       - run: python test_connect.py
       - run: python test_assets.py
+      - run: python test_navigation.py

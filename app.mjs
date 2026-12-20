@@ -38,10 +38,16 @@ const make = (n) => ({
   mode: "local",
   events: [],
 });
+const selectionKey = key + ".selected";
+const selected = sessionStorage.getItem(selectionKey);
 let records = JSON.parse(localStorage.getItem(key) || "null") || [make(0)],
-  o = records[0],
+  o = records.find(r => r.localId === selected) ?? records[0],
   busy = false;
-const save = () => localStorage.setItem(key, JSON.stringify(records));
+const save = () => {
+  o.localId ??= crypto.randomUUID();
+  localStorage.setItem(key, JSON.stringify(records));
+  sessionStorage.setItem(selectionKey,o.localId);
+};
 const summary = () => {
   const s = calc(o, o.inspected ?? today());
   if (o.escalated)
@@ -808,6 +814,7 @@ function merge(data) {
     if (old.ledger > data.ledger)
       throw Error("Stale response. Please refresh again.");
     const { ref, events } = old;
+    data.localId=old.localId;
     data.roots=old.roots; data.receipts=old.receipts;
     if (old.trial) data.trial=true;
     o = data;
@@ -1100,6 +1107,7 @@ function route() {
   if (view === "overview") dashboard();
 
   if (view === "proof" && !$("autoPanel").hidden && !archived) evidence();
+  document.documentElement.classList.remove("starting");
   window.scrollTo(0, 0);
 }
 let archived;

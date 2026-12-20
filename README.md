@@ -1,14 +1,14 @@
-# ACCORD 1.1 · Procurement settlement on Stellar
+# ACCORD 1.1.0 · Procurement settlement on Stellar
 
 A hospital orders gloves. The shipment arrives with only 90 days of shelf life remaining. Should the supplier receive full payment?
 
 In this illustrative order, both sides agreed to 65% at 90 days. On 4,500 of accepted goods the supplier gets 2,925 and the buyer gets 1,575 back. Only contested units remain in escrow after confirmation. People attest to the delivery. Soroban enforces their agreed calculation.
 
-[Open ACCORD](https://accord-stellar-desk.hummingchinchilla8.chatgpt.site/) · [Verify a settlement](https://accord-stellar-desk.hummingchinchilla8.chatgpt.site/#proof)
+[Open ACCORD](https://accord-stellar.vercel.app/) · [Verify a settlement](https://accord-stellar.vercel.app/#proof)
 
 ## Verify without a wallet
 
-[Check the recorded USDC order](https://accord-stellar-desk.hummingchinchilla8.chatgpt.site/?verify=CCFU24YBTOR7V4GE3HSRK4AF5CBI3AEY3L4O35QRLIFPEE4H5S3GSCOW#proof) or paste another ACCORD contract ID in Verification. The verifier checks the deployed code and reconciles the contract balances. It reads the current contract state, which does not distinguish a joint resolution from an arbitrator decision. Testnet data can expire.
+[Check the recorded USDC order](https://accord-stellar.vercel.app/?verify=CCFU24YBTOR7V4GE3HSRK4AF5CBI3AEY3L4O35QRLIFPEE4H5S3GSCOW#proof) or paste another ACCORD contract ID in Verification. The verifier checks the deployed code and reconciles the contract balances. It reads the current contract state, which does not distinguish a joint resolution from an arbitrator decision. Testnet data can expire.
 
 Closed orders have a one-page settlement certificate. Its QR code reopens the verifier on the originating host. Use the public site to share externally. Practice certificates are labeled simulations. For a walkthrough, select each signer in the homepage practice panel and adjust the final award. No wallet opens.
 
@@ -16,7 +16,7 @@ Closed orders have a one-page settlement certificate. Its QR code reopens the ve
 
 The buyer funded 10 test USDC. Nine of ten boxes of gloves arrived, including one disputed unit. Eight accepted units earned 65% each under the shelf-life rule. Confirmation paid 5.20 to the supplier and returned 3.80 to the buyer. Arbitration split the last 1.00 into 0.30 and 0.70. Final balances were **5.50 paid, 4.50 refunded, zero held**.
 
-[Seven transactions](ACCORD-USDC-receipt.md) · [USDC settlement data](ACCORD-USDC-evidence.json) · v0.8, before file evidence
+[Seven transactions](ACCORD-USDC-receipt.md) · [USDC settlement data](ACCORD-USDC-evidence.json) · Recorded before file evidence was added
 
 ## Inspection evidence in 0.9
 
@@ -36,13 +36,13 @@ On December 20, 2026, the buyer, supplier and arbitrator completed seven transac
 
 [Settlement receipt and transaction links](ACCORD-testnet-receipt.md) · [Machine-readable evidence](ACCORD-testnet-evidence.json)
 
-## Testnet assets in 0.8
+## Testnet assets
 
 Open Orders and click **10 USDC trial** to make a fresh wallet draft. Connect the buyer, enter the supplier and arbitrator public addresses and click **Check accounts**. This reads public account details from Stellar Horizon without requesting a signature. Follow the instructions in each stage. Record the contract ID after funding. The wallet path reloads data from Stellar, so enter the actual inspection values and award when prompted. For an offline rehearsal, switch Order mode to Practice without a wallet before funding.
 
 Choose **Settlement asset** on a new order. Practice without a wallet works without a wallet for both assets. The dashboard separates currencies. XLM is the default for legacy records and the only asset for the disposable replay. The hosted demo supports both assets.
 
-For a wallet order, fund three separate testnet accounts with [test XLM](https://lab.stellar.org/account/fund) for fees and reserves. Use [Enable test USDC](https://accord-stellar-desk.hummingchinchilla8.chatgpt.site/setup.html) with each of the buyer and supplier wallets to add a USDC trustline to the exact issuer below. Use the [Circle faucet](https://faucet.circle.com) on Stellar Testnet to fund the buyer. Use only public addresses. These assets have no monetary value.
+For a wallet order, fund three separate testnet accounts with [test XLM](https://lab.stellar.org/account/fund) for fees and reserves. Use [Enable test USDC](https://accord-stellar.vercel.app/setup.html) with each of the buyer and supplier wallets to add a USDC trustline to the exact issuer below. Use the [Circle faucet](https://faucet.circle.com) on Stellar Testnet to fund the buyer. Use only public addresses. These assets have no monetary value.
 
 - [Stellar setup reference](https://developers.stellar.org/docs/build/agentic-payments/x402/quickstart-guide)
 - Test issuer `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`
@@ -69,7 +69,7 @@ Open Dashboard for the searchable order register and financial totals. Choose Lo
 
 ### Check the live example
 
-From the landing page choose Explore the recorded 10,000 XLM testnet order. In Verification choose Check live balances and then View recovered order. Alternatively choose Orders, Open Stellar order and View verified example. This queries the current testnet contract instance. No signing is needed. The server checks that the deployed Wasm hash matches this build. This release preserves the v0.3 contract binary. Paste a v0.3 contract ID to reload an existing wallet order. Earlier contract versions are incompatible. Browser-only drafts and activity logs from 4175 or 4176 do not transfer to 4178. Testnet resets and archived ledger entries can make the example unavailable.
+From the landing page choose Verify settlement, then the 10,000 XLM tab. Choose Check live balances and then View recovered order. Alternatively choose Orders, Open Stellar order and View verified example. This queries the current testnet contract instance. No signing is needed. The server checks that the deployed Wasm hash matches this build. This release preserves the v0.3 contract binary. Paste a v0.3 contract ID to reload an existing wallet order. Earlier contract versions are incompatible. Browser-only drafts and activity logs from 4175 or 4176 do not transfer to 4178. Testnet resets and archived ledger entries can make the example unavailable.
 
 The example pays 65% for 900 accepted gloves at 5 XLM with 100 days remaining, 85% for 400 accepted strips at 6 XLM with 140 days remaining, and 100% for 180 dressings at 10 XLM. The supplier receives 6,765. The buyer immediately receives 2,635 including a 1,935 discount. The disputed 600 is later divided 400 to the supplier and 200 to the buyer. The final split is 7,165 / 2,835.
 
@@ -122,7 +122,7 @@ Use node verify.mjs for the main example and node verify.mjs rounding-evidence.j
 
 ## Release 0.6
 
-Open https://accord-stellar-desk.hummingchinchilla8.chatgpt.site and select Try an inspection for a simulated order. Use synthetic data only. Browser records stay on that device. Testnet transactions are public.
+Open https://accord-stellar.vercel.app and select Run the demo for a simulated order. Use synthetic data only. Browser records stay on that device. Testnet transactions are public.
 
 After npm ci, run npm run web to generate the static dist directory. Serve it at the domain root. The hosted build reads testnet data directly. The disposable replay button requires the local Node server.
 
@@ -142,7 +142,7 @@ Use three distinct funded Stellar testnet accounts in the same browser. Keep sec
 4. Switch to supplier and confirm only if the split is 5.20 paid, 3.80 refunded and 1.00 held. As arbitrator award 0.30 XLM to the supplier.
 5. Recover the contract in another browser profile. Expect 5.50 paid, 4.50 refunded and 0 held before network fees. Save the final PDF and transaction hashes. Record the extension version and whether cancellation and switching roles worked.
 
-The expected results above come from a disposable signer run. See the separate wallet receipts above for the completed v0.8 trials.
+The expected results above come from a disposable signer run. See the separate wallet receipts above for the completed trials.
 
 ## License
 

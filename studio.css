@@ -1086,3 +1086,28 @@ body:not(.landing) section,#resolution,#lookup,#queue,#sessionBar:not([hidden]),
  #liveReceipt .tile{padding:6px}
  #liveReceipt .tile b{font-size:16px}
 }
+
+#home #math{width:100%;min-width:0;max-width:475px;border-collapse:collapse;table-layout:auto;font-size:15px;color:#211737}
+#math caption{text-align:left;font-weight:bold;padding:6px 0}
+#home #math :is(th,td){font:inherit;text-align:left;letter-spacing:normal;text-transform:none;white-space:normal;border-bottom:1px solid #ddd7ea;background:transparent;color:inherit;padding:8px 3px}
+#home #math td:last-child{font-weight:bold;text-align:right;color:#6034cf}
+#receiptsNav{display:flex;gap:4px;flex-wrap:wrap;margin:18px 0}
+#receiptsNav [aria-selected=true]{background:#6539df;color:white}
+.keyChip{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;max-width:100%;vertical-align:middle}
+.keyChip code{color:inherit;overflow-wrap:anywhere}
+.keyChip .fullKey{display:none}
+body .keyChip button{font-size:13px;padding:6px 12px}
+@media(max-width:600px){
+ #home #math{font-size:13px}
+ body:not(.landing) #receiptsNav button{padding:8px;font-size:13px}
+}
+@media(pointer:coarse),(max-width:760px){
+ body button,body select,body input:not([type=checkbox]),body a.toplink,#rail a,.landing .actions a{min-height:44px}
+ .landing .actions a{display:inline-flex;align-items:center}
+ #home #daysLeft{min-height:44px}
+}
+@media print{
+ .keyChip{display:inline}
+ .keyChip code:first-child,.keyChip button,#receiptsNav{display:none!important}
+ .keyChip .fullKey{display:inline!important;font-size:11px}
+}

@@ -29,16 +29,16 @@ try:
   t.click('#checkId')
   t.locator('#verified').get_by_text('Unable to verify',exact=False).wait_for()
   t.click('#sampleId')
-  t.locator('#verified button').wait_for(timeout=25000)
+  t.locator('#verified button:has-text("Settlement certificate")').wait_for(timeout=25000)
   assert all(v in t.inner_text('#verified') for v in ['10.00','5.50','4.50','0.00','0.30','0.70'])
-  t.click('#verified button')
-  assert order['contract'] in t.inner_text('#printBody')
+  t.click('#verified button:has-text("Settlement certificate")')
+  assert order['contract'] in t.locator('#printBody .fullKey').first.text_content()
   assert t.locator('#printBody svg').count()==1
   target=t.locator('#printBody a').get_attribute("href")
   assert order['contract'] in target
   if os.getenv('SHOTS'):t.pdf(path='/tmp/v11.pdf',format='A4')
   t.goto(target)
-  t.locator('#verified button').wait_for(timeout=25000)
+  t.locator('#verified button:has-text("Settlement certificate")').wait_for(timeout=25000)
   assert not errors,errors
   print("Practice, responsive pages, contract lookup and QR certificate passed")
 finally:server.terminate()

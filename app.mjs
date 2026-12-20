@@ -192,6 +192,8 @@ function render() {
   $("awardUnit").textContent=unit(o);
   $("assetInfo").hidden=unit(o)!=="USDC";
   $("assetInfo").textContent="Testnet USDC · No monetary value. Buyer and supplier need USDC trustlines. Use test XLM for network fees and reserves. Issuer "+issuer;
+  $("assetInfo").textContent=$("assetInfo").textContent.slice(0,-issuer.length);
+  $("assetInfo").append(keyChip(issuer));
   $("setup").hidden = !draft;
   $("ref").value = o.ref;
   $("days").value = o.minimum;
@@ -222,6 +224,7 @@ function render() {
           )
           .join("")
       : "";
+  if(!draft)for(const input of $("addresses").querySelectorAll("input"))input.replaceWith(keyChip(input.value));
   $("trialGuide").hidden = !o.trial || unit(o)!=="USDC" || !!o.escalated;
   $("trialStep").textContent = [
     "Connect the buyer, then enter the supplier and arbitrator public keys. Both trading parties need test USDC trustlines. All three need test XLM. The account check is read-only.",
@@ -1096,7 +1099,7 @@ function route() {
     .forEach((a) => a.classList.toggle("current", a.hash === "#" + view));
   if (view === "overview") dashboard();
 
-  if (view === "proof" && !archived) evidence();
+  if (view === "proof" && !$("autoPanel").hidden && !archived) evidence();
   window.scrollTo(0, 0);
 }
 let archived;
@@ -1112,6 +1115,7 @@ async function evidence() {
       tile("Buyer refund · XLM", fmt(refund)) +
       tile("Held · XLM", fmt(held)) +
       "</div>";
+    $("proofBody").querySelector("code").replaceWith(keyChip(archived.contract));
     $("links").innerHTML = Object.entries(archived.transactions)
       .map(
         ([k, h], i) =>
@@ -1198,6 +1202,10 @@ const scenes=[
 const draw=()=>{
  const d=+$("daysLeft").value, rate=d<90?0:d<120?65:d<180?85:100;
  $("storyDays").textContent=d;
+ $("sale").textContent=rate?"8 × 1 × "+rate+"%":"8 below minimum";
+ $("pay").textContent=fmt(8*rate);
+ $("back").textContent="1 missing + "+fmt(800-8*rate)+(rate?" discount":" rejected");
+ $("returnAmt").textContent=fmt(900-8*rate);
  $("daysLabel").textContent=d+" days";
  $("pct").textContent=rate+"%";
  const values=frame===0||frame===1?[0,0,1000]:frame>=3?[8*rate+30,970-8*rate,0]:[8*rate,900-8*rate,100];
@@ -1396,6 +1404,7 @@ function showReceipt(order){
    const rows=["Contract","Buyer","Supplier","Arbitrator"].map((role,i)=>'<p>'+role+'<br><code>'+esc([order.contract,...order.accounts][i])+'</code></p>');
    $("printBody").insertAdjacentHTML("beforeend",rows.join("")+'<a href="'+esc(link)+'">'+qr.createSvgTag({cellSize:3,margin:12})+'<br>Scan to recheck the contract on Stellar Testnet</a>');
  }
+ for(const el of $("printBody").querySelectorAll("code"))el.replaceWith(keyChip(el.textContent));
  $("liveReceipt").showModal();
 }
 $("liveCert").onclick=()=>withReport(()=>showReceipt(o));
@@ -1413,6 +1422,7 @@ $("verifyForm").onsubmit=async e=>{
    if(data.contract!==id||data.mode!=="wallet")throw Error("Unexpected contract response.");
    panel.innerHTML='<p class="pass">Verified on Stellar Testnet · Ledger '+Number(data.ledger)+'</p>'+settlement(data)+
      '<a href="'+esc(publicLink(id))+'">Share this order</a> · <a target="_blank" rel="noopener" href="https://stellar.expert/explorer/testnet/contract/'+id+'">Stellar Expert</a>';
+   panel.append(document.createElement("br"),keyChip(id));
    if(data.stage===5){
      const button=document.createElement("button");
      button.textContent="Settlement certificate";
@@ -1441,3 +1451,20 @@ if("IntersectionObserver" in window){
  }));
  document.querySelectorAll(".chapter,.pair,.journey").forEach(el=>{el.classList.add("entering");observer.observe(el)});
 }
+
+const receiptTabs=[...document.querySelectorAll("#receiptsNav button")];
+receiptTabs.forEach((tab,i)=>{
+ tab.onclick=()=>{
+   for(const button of receiptTabs){
+     button.setAttribute("aria-selected",String(button===tab));
+     button.tabIndex=button===tab?0:-1;
+     $(button.getAttribute("aria-controls")).hidden=button!==tab;
+   }
+   if(tab.id==="autoTab"&&!archived)evidence();
+ };
+ tab.onkeydown=e=>{
+   const next={ArrowLeft:(i+2)%3,ArrowRight:(i+1)%3,Home:0,End:2}[e.key];
+   if(next===undefined)return;
+   e.preventDefault();receiptTabs[next].focus();receiptTabs[next].click();
+ };
+});

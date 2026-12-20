@@ -38,6 +38,10 @@ try:
     shot('dark4')
     page.click('#theme')
     page.click('a[href="#proof"]')
+    page.locator('#usdPanel').wait_for()
+    page.click('#xlmTab')
+    assert page.is_visible('#xlmPanel') and not page.is_visible('#usdPanel')
+    page.click('#autoTab')
     page.locator('#links a').first.wait_for()
     assert page.locator('#links a').count()==10
     if os.getenv('RECOVER'):

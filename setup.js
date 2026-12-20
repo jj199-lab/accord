@@ -3,7 +3,11 @@ const S=window.StellarSdk, networkPassphrase=S.Networks.TESTNET;
 const issuer="GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5";
 const check=document.querySelector("#check"), sign=document.querySelector("#sign"), status=document.querySelector("#status");
 let selected;
-const show=text=>status.textContent=text;
+const show=text=>{
+  status.textContent=text;
+  if(typeof keyChip==="function" && status.replaceChildren)
+    status.replaceChildren(...text.split(/\b(G[A-Z2-7]{55})\b/).map((v,i)=>i%2?keyChip(v):v));
+};
 async function account(k){
   const res=await fetch("https://horizon-testnet.stellar.org/accounts/"+k,{cache:"no-store",signal:AbortSignal.timeout(20000)});
   if(!res.ok)throw Error("Could not read the account. Check its test XLM funding and retry.");

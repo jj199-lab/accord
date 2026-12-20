@@ -4,14 +4,14 @@
 <title>ACCORD · Enable test USDC</title>
 <style>
 *{box-sizing:border-box}body{background:#edf5f3;color:#122d3d;margin:0;font:16px/1.55 system-ui,sans-serif}main{max-width:630px;margin:6vh auto;padding:20px}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px;letter-spacing:1px}small{color:#086955;font-weight:650}section{background:white;padding:clamp(20px,5vw,36px);border:1px solid #d5e2df;border-radius:18px}h1{margin:0;font-size:clamp(26px,5vw,36px);letter-spacing:-1px}code,output{display:block;overflow-wrap:anywhere}code{margin:6px 0 18px;font-size:14px}output{background:#eef8f4;padding:15px;border-radius:10px;color:#174f47}button{font:inherit;font-weight:650;cursor:pointer;color:white;background:#076953;border:0;border-radius:10px;width:100%;padding:13px;margin-top:14px}button:disabled{opacity:.55}button+button{background:#102f44}a{color:#076953}footer{margin-top:20px;font-size:14px}
-</style></head>
+.keyChip button{width:auto;margin:0 8px}.keyChip code{display:inline}.keyChip .fullKey{display:none}</style></head>
 <body><main><header><strong>ACCORD</strong><small>STELLAR TESTNET</small></header>
 <section><h1>Enable test USDC</h1>
 <p>Choose the buyer in Varial, then check the account below. Repeat with the supplier. The arbitrator can skip this step.</p>
-<small>USDC ISSUER</small><code>GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5</code>
+<small>USDC ISSUER</small><code data-key-display>GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5</code>
 <p>One Change Trust operation lets the account hold up to 100 test USDC. No payment is sent. The fee is capped at 0.00001 test XLM. A trustline also increases the account’s minimum balance.</p>
 <output id="status" aria-live="polite">Ready to check the selected testnet account.</output>
 <button id="check">Check Varial account</button>
 <button hidden id="sign">Enable test USDC</button>
 </section><footer>Use test accounts only. Never enter a recovery phrase here. <a href="/#orders">Back to ACCORD</a></footer>
-</main><script src="/sdk.js"></script><script src="/varial.js"></script><script type="module" src="/setup.js"></script></body></html>
+</main><script src="/keys.js"></script><script src="/sdk.js"></script><script src="/varial.js"></script><script type="module" src="/setup.js"></script></body></html>

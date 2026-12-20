@@ -75,7 +75,9 @@ http
         body += chunk;
         if (body.length > 16000) throw Error();
       }
-      validate(JSON.parse(body));
+      const request=JSON.parse(body);
+      if ((request.asset ?? "XLM")!=="XLM") throw Error();
+      validate(request);
     } catch {
       res.writeHead(400);
       return res.end("Invalid order. Check inspection and award.");

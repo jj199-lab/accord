@@ -15,6 +15,7 @@ import fs from "node:fs";
 import assert from "node:assert/strict";
 import { sample, policy, validate } from "./model.mjs";
 const o = process.argv[2] ? JSON.parse(process.argv[2]) : sample();
+if ((o.asset ?? "XLM") !== "XLM") throw Error("Disposable replay supports XLM only.");
 const { total, paid, refund, held, report: inspection } = validate(o);
 const net = Networks.TESTNET,
   server = new rpc.Server("https://soroban-testnet.stellar.org");

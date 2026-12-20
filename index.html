@@ -162,7 +162,7 @@
         <section>
           <div class="flex">
             <h2>Settlement overview</h2>
-            <select id="source" aria-label="Order source">
+            <select id="currency" aria-label="Dashboard asset"><option>XLM</option><option>USDC</option></select><select id="source" aria-label="Order source">
               <option value="local">Local simulations</option>
               <option value="wallet">Testnet records</option>
             </select>
@@ -197,6 +197,13 @@
         <small>Stellar testnet</small>
         <h1>Verification center</h1>
         <section>
+          <small>Three accounts · 20 December 2026</small>
+          <h2>10 XLM wallet settlement</h2>
+          <p>The supplier confirmed 5.20 XLM for accepted goods and a 3.80 XLM refund. The arbitrator split the last 1.00 XLM, leaving 5.50 paid, 4.50 refunded and zero held.</p>
+          <div class="flex"><button id="walletProof">Open on Stellar Testnet</button>
+          <a href="https://github.com/jj199-lab/accord/blob/main/ACCORD-testnet-receipt.md" target="_blank" rel="noopener">View seven transactions</a></div>
+        </section>
+        <section>
           <div class="flex">
             <h2>Recorded settlement</h2>
             <button id="verify" class="primary">Check live balances</button>
@@ -225,7 +232,7 @@
             <input
               id="cid"
               aria-label="Contract ID"
-              placeholder="Paste a v0.3–0.7 testnet contract ID"
+              placeholder="Paste a v0.3–0.8 testnet contract ID"
             /><button id="fetchOrder" class="primary">Load from Stellar</button
             ><button id="example">View verified example</button>
           </div>
@@ -238,7 +245,7 @@
           </div>
           <div class="flex">
             <select aria-label="Order history" id="history"></select
-            ><button id="new">+ New order</button>
+            ><button id="trial">10 USDC trial</button><button id="new">+ New order</button>
           </div>
         </div>
         <section class="hero">
@@ -263,7 +270,7 @@
               ><button id="export">JSON</button>
             </div>
           </div>
-          <div id="setup" class="flex">
+          <p id="assetInfo" style="overflow-wrap:anywhere" hidden></p><div id="setup" class="flex">
             <label>Order reference<input id="ref" maxlength="28" /></label
             ><label
               >Minimum shelf life · days<input
@@ -279,6 +286,7 @@
             >
           </div>
           <div id="terms">
+            <label>Settlement asset<select id="asset"><option value="XLM">Test XLM</option><option value="USDC">Test USDC</option></select></label>
             <label
               ><input id="tiered" type="checkbox" /> Graduated pricing</label
             >
@@ -300,6 +308,14 @@
             <summary>Settlement participants · 3 public keys</summary>
             <div id="addresses"></div>
           </details>
+          <section hidden id="trialGuide">
+            <strong>Testnet · 10 USDC trial</strong>
+            <p id="trialStep"></p>
+            <button id="preflight" type="button">Check accounts</button>
+            <p id="accountResult" role="status"></p>
+            <a href="https://lab.stellar.org/account/fund" target="_blank" rel="noopener noreferrer">Get test XLM</a> ·
+            <a href="https://faucet.circle.com/" target="_blank" rel="noopener noreferrer">Get test USDC</a>
+          </section>
           <p id="instruction"></p>
           <div class="scroll">
             <table>
@@ -312,7 +328,7 @@
           <div class="flex" id="controls">
             <button id="add">+ Add lot</button
             ><label id="awardBox"
-              >Supplier award · XLM<input
+              >Supplier award · <span id="awardUnit">XLM</span><input
                 type="number"
                 step=".01"
                 min="0"
@@ -334,7 +350,7 @@
         </section>
       </div>
       <footer>
-        ACCORD 0.7 &nbsp; / &nbsp; Test assets only · Records saved in this
+        ACCORD 0.8 &nbsp; / &nbsp; Test assets only · Records saved in this
         browser · Never enter private keys.
       </footer>
     </main>

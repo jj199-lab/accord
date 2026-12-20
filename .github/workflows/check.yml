@@ -14,9 +14,11 @@ jobs:
       - run: rustup override set 1.100.1
       - run: cargo test --locked
       - run: npm ci && npm test && npm run build
+      - run: npm run web && node --test setup.test.mjs
       - run: python -m pip install playwright && python -m playwright install --with-deps chromium
       - run: python test_ui.py
       - run: python test_studio.py
       - run: python test_audit.py
       - run: python test_final.py
       - run: python test_connect.py
+      - run: python test_assets.py

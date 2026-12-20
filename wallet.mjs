@@ -1,4 +1,4 @@
-import { policy } from "./model.mjs";
+import { policy, issuer, unit, tokenId } from "./model.mjs";
 // Browser-only. Signing stays in the user's testnet extension.
 async function walletRequest(request, ms, message) {
   let timer;
@@ -131,6 +131,10 @@ export async function signStep(order, summary, log, save, escalate = false, expe
     u = (n) => S.nativeToScVal(n, { type: "u32" }),
     money = (n) => S.nativeToScVal(BigInt(n) * 100000n, { type: "i128" }),
     vec = (a) => S.xdr.ScVal.scvVec(a);
+  if (!order.stage && unit(order)==="USDC") {
+    log("Checking USDC trustlines and available balance…");
+    await checkUSDC(keys,summary.total);
+  }
   if (!order.code && !order.contract) {
     const wasm = new Uint8Array(
       await (await fetch("/accord.wasm")).arrayBuffer(),
@@ -157,7 +161,7 @@ export async function signStep(order, summary, log, save, escalate = false, expe
     [
       "fund",
       ...keys.map(addr),
-      addr(S.Asset.native().contractId(net)),
+      addr(tokenId(S,order)),
       lines,
       vec(policy(order).map(u)),
     ],
@@ -167,4 +171,24 @@ export async function signStep(order, summary, log, save, escalate = false, expe
     ["resolve", money(order.award)],
   ][order.stage];
   await send(name, contract.call(name, ...args));
+}
+
+export async function checkUSDC(accounts, total) {
+  const amount = BigInt(total)*100000n;
+  const toUnits = value => {
+    if (!/^\d+\.\d{7}$/.test(value)) throw Error("Invalid Stellar balance response.");
+    return BigInt(value.replace(".",""));
+  };
+  for (const [i, role] of ["Buyer","Supplier"].entries()) {
+    const res = await fetch("https://horizon-testnet.stellar.org/accounts/"+accounts[i],
+      {cache:"no-store",signal:AbortSignal.timeout(15000)});
+    if (!res.ok) throw Error("Cannot verify "+role+" on Stellar Testnet. Check account funding and retry.");
+    const line = (await res.json()).balances.find(b=>b.asset_code==="USDC" && b.asset_issuer===issuer);
+    if (!line?.is_authorized) throw Error(role+" needs an authorized test USDC trustline for the displayed issuer.");
+    const balance = toUnits(line.balance);
+    const available = balance-toUnits(line.selling_liabilities);
+    const room = toUnits(line.limit)-balance-toUnits(line.buying_liabilities);
+    if (!i && available<amount) throw Error("Buyer needs more available test USDC.");
+    if (i && room<amount) throw Error("Supplier needs more USDC trustline capacity.");
+  }
 }

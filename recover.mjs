@@ -7,7 +7,7 @@ import {
 } from "@stellar/stellar-sdk";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { today, iso, calc } from "./model.mjs";
+import { today, iso, calc, identify } from "./model.mjs";
 const server = new rpc.Server("https://soroban-testnet.stellar.org");
 const digest = createHash("sha256")
   .update(readFileSync("accord.wasm"))
@@ -32,8 +32,7 @@ export async function recover(id) {
   const entry = inst.storage?.find((pair) => scValToNative(pair.key) === 0);
   if (!entry) throw Error("Order has not been funded.");
   const state = scValToNative(entry.val);
-  if (state.asset !== Asset.native().contractId(Networks.TESTNET))
-    throw Error("Only native test XLM is supported.");
+  const asset = identify({Asset,Networks},state.asset);
   const [minimum, ...tiers] = state.policy;
   const rows = state.lines.map(([sku, q, p], i) => {
     const [accepted, rejected, dispute, expiry] = state.report[i] ?? [
@@ -57,7 +56,7 @@ export async function recover(id) {
   const order = {
     ref: "PO-" + id.slice(-8),
     mode: "wallet",
-    contract: id,
+    contract: id, asset,
     accounts: [state.buyer, state.seller, state.judge],
     minimum,
     tiers,

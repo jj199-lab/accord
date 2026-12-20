@@ -1,4 +1,4 @@
-import { reconcile, calc, iso } from "./model.mjs";
+import { reconcile, calc, iso, unit } from "./model.mjs";
 const fmt = (v) =>
   (v / 100).toLocaleString("en-US", {
     minimumFractionDigits: 2,
@@ -81,7 +81,7 @@ export async function download(order) {
     text(stamp, 559, 137, 9, regular, grey, true);
     box(36, 157, 523, 78, pale);
     ["Order total", "Supplier payment", "Buyer refund"].forEach((k, j) => {
-      text(k + "  /  XLM", 49 + j * 174, 181, 9, bold, green);
+      text(k + "  /  "+unit(order), 49 + j * 174, 181, 9, bold, green);
       text(
         fmt([s.total, paid, refund][j]),
         49 + j * 174,
@@ -112,7 +112,7 @@ export async function download(order) {
         regular,
         j === 2 ? green : grey,
       );
-      text(fmt(v) + " XLM", 559, 292 + j * 18, 10, bold, navy, true);
+      text(fmt(v) + " "+unit(order), 559, 292 + j * 18, 10, bold, navy, true);
     });
     text("Inspection by lot", 36, 424, 14, bold);
     text(
@@ -177,7 +177,7 @@ export async function download(order) {
       green,
     );
     text(
-      "Synthetic procurement example. Test XLM has no monetary value.",
+      "Synthetic procurement example. Test "+unit(order)+" has no monetary value.",
       36,
       761,
       9,
@@ -185,7 +185,7 @@ export async function download(order) {
       grey,
     );
     box(36, 787, 523, 1, pale);
-    text("ACCORD   /   0.7", 36, 807, 9, bold, navy);
+    text("ACCORD   /   0.8", 36, 807, 9, bold, navy);
     text(i + 1 + " / " + count, 559, 807, 9, bold, navy, true);
   }
   const url = URL.createObjectURL(

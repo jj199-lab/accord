@@ -181,3 +181,6 @@ test("all dispute awards conserve order value, including full escalation",()=>{
     assert.throws(()=>reconcile(o,s));
   }
 });
+test("equal amounts in different assets cannot pass report verification",()=>{
+  assert.throws(()=>checkFinal(closed(),{...closed(),asset:"USDC"}));
+});

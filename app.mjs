@@ -1,7 +1,7 @@
 const hosted=document.documentElement.dataset.hosted==="true";
-import { reconcile, checkFinal } from "./model.mjs";
+import { reconcile, checkFinal, unit, issuer, tokenId } from "./model.mjs";
 import { sample, policy, calc, today, iso } from "./model.mjs";
-import { connect, disconnectWallet, signStep } from "./wallet.mjs";
+import { connect, disconnectWallet, signStep, checkUSDC } from "./wallet.mjs";
 const $ = (id) => document.getElementById(id),
   fmt = (n) =>
     (n / 100).toLocaleString("en-US", {
@@ -119,6 +119,7 @@ function lock(v) {
     "workspace",
     "history",
     "new",
+    "trial",
     "connect",
     "disconnect",
     "replay",
@@ -165,7 +166,7 @@ function render() {
     ][a];
   $("status").textContent = labels[a];
   $("mode").textContent =
-    (o.mode === "wallet" ? "Wallet · Testnet" : "Local simulation") + " / XLM";
+    (o.mode === "wallet" ? "Wallet · Testnet" : "Local simulation") + " / " + unit(o);
   $("steps").innerHTML = [
     "Order",
     "Invoice",
@@ -185,6 +186,11 @@ function render() {
         "</span>",
     )
     .join("");
+  $("asset").value=unit(o);
+  $("asset").disabled=!!o.contract || !!o.pending;
+  $("awardUnit").textContent=unit(o);
+  $("assetInfo").hidden=unit(o)!=="USDC";
+  $("assetInfo").textContent="Testnet USDC · No monetary value. Buyer and supplier need USDC trustlines. Use test XLM for network fees and reserves. Issuer "+issuer;
   $("setup").hidden = !draft;
   $("ref").value = o.ref;
   $("days").value = o.minimum;
@@ -215,8 +221,19 @@ function render() {
           )
           .join("")
       : "";
+  $("trialGuide").hidden = !o.trial || unit(o)!=="USDC" || !!o.escalated;
+  $("trialStep").textContent = [
+    "Connect the buyer, then enter the supplier and arbitrator public keys. Both trading parties need test USDC trustlines. All three need test XLM. The account check is read-only.",
+    "Switch to the supplier. Verify the 10 USDC invoice before signing.",
+    "Switch to buyer. Enter 9 received, 1 damaged and 1 disputed. Set expiry to "+iso(today()+100)+" (100 days from today).",
+    "Switch to supplier. For the original trial inputs expect 5.20 paid, 3.80 refunded and 1.00 held. Check all values before confirming.",
+    "Switch to arbitrator. Enter a supplier award of 0.30 USDC from the 1.00 hold.",
+    "For unchanged trial inputs expect 5.50 to supplier, 4.50 to buyer and zero held. Verify by contract ID."
+  ][a];
+  $("preflight").hidden = !draft || o.mode!=="wallet";
+  $("accountResult").textContent = "";
   $("instruction").textContent = [
-    "Use one lot ID per batch. Prices are in test XLM. " +
+    "Use one lot ID per batch. Prices are in test " + unit(o) + ". " +
       (o.mode === "wallet"
         ? "Use three distinct funded test accounts. Varial asks the buyer to approve upload, deployment and funding separately. Check the testnet and each amount before signing."
         : "Local review moves no tokens."),
@@ -304,11 +321,11 @@ function render() {
   $("next").hidden = a === 5;
   $("next").textContent = o.pending ? "Check pending transaction" : labels[a];
   $("replay").hidden =
-    hosted || a !== 5 || o.mode !== "local" || location.protocol === "file:";
+    hosted || unit(o)!=="XLM" || a !== 5 || o.mode !== "local" || location.protocol === "file:";
   $("hint").textContent =
     o.mode === "wallet"
       ? "Stellar testnet · " + (o.contract || "")
-      : hosted ? "Local simulation. Use Verification for live Stellar records or create a Testnet wallets order to sign with Varial." : a === 5
+      : hosted || unit(o)!=="XLM" ? "Local simulation. Use Verification for live Stellar records or create a Testnet wallets order to sign with Varial." : a === 5
         ? "Replay this order with three disposable testnet accounts. No personal wallet required."
         : "Local actions are saved here. Close the order to run its testnet replay.";
   events();
@@ -354,7 +371,7 @@ function update() {
     $("savings").textContent = o.escalated
       ? "Escalated · Entire order subject to arbitration"
       : a >= 2
-        ? "Shelf-life discount returned to buyer · " + fmt(s.discount) + " XLM"
+        ? "Shelf-life discount returned to buyer · " + fmt(s.discount) + " " + unit(o)
         : "";
 
     $("lots").closest(".scroll").hidden = !!o.escalated && !o.inspected;
@@ -375,7 +392,7 @@ function update() {
       if (!Number.isSafeInteger(o.award) || o.award < 0 || o.award > s.held)
         throw Error("Enter an award from 0 to " + fmt(s.held) + ".");
       $("rule").textContent =
-        "Return to buyer · " + fmt(s.held - o.award) + " XLM";
+        "Return to buyer · " + fmt(s.held - o.award) + " " + unit(o);
     }
     const nums =
       a < 2
@@ -444,6 +461,7 @@ function update() {
 const cents = (v) =>
   /^\d+(\.\d{1,2})?$/.test(v) ? Math.round(Number(v) * 100) : NaN;
 $("workspace").oninput = (e) => {
+  $("accountResult").textContent="";
   const { field, row, address } = e.target.dataset,
     v = e.target.value;
   if (e.target.id === "tiered") {
@@ -481,6 +499,10 @@ $("workspace").oninput = (e) => {
   else return;
   update();
 };
+$("asset").onchange = e => {
+  if (!o.stage && !o.pending && !o.contract) o.asset=e.target.value;
+  render();
+};
 $("execution").onchange = (e) => {
   o.mode = e.target.value;
   render();
@@ -502,6 +524,34 @@ $("add").onclick = () => {
     expires: iso(today() + 365),
   });
   render();
+};
+$("trial").onclick = () => {
+  if (busy) return;
+  o={...make(records.length),trial:true,asset:"USDC",mode:"wallet",tiers:[120,180,65,85],award:30,
+    rows:[{sku:"Gloves",q:10,p:100,received:9,damage:1,dispute:1,expires:iso(today()+100)}]};
+  if (activeAccount) o.accounts[0]=activeAccount;
+  records.unshift(o);
+  render();
+};
+$("preflight").onclick = async () => {
+  if (busy) return;
+  lock(true);
+  const result=$("accountResult");
+  result.textContent="Checking Stellar Testnet…";
+  try {
+    if (o.accounts.length!==3 || new Set(o.accounts).size!==3 ||
+        !o.accounts.every(a=>StellarSdk.StrKey.isValidEd25519PublicKey(a)))
+      throw Error("Enter three distinct public addresses starting with G.");
+    await checkUSDC(o.accounts,calc(o).total);
+    const res=await fetch("https://horizon-testnet.stellar.org/accounts/"+o.accounts[2],
+      {cache:"no-store",signal:AbortSignal.timeout(15000)});
+    if (!res.ok) throw Error("Could not verify the arbitrator. Check test XLM funding.");
+    result.textContent="Three accounts found. Buyer balance and both USDC trustlines checked. Verify XLM fee reserves in each wallet.";
+  } catch(e) {
+    result.textContent=e.message;
+  } finally {
+    lock(false);
+  }
 };
 $("new").onclick = () => {
   o = make(records.length);
@@ -610,7 +660,7 @@ $("next").onclick = async () => {
       if (a > 0 && !o.pending) {
         const live = await readOrder(o.contract);
         if (
-          live.stage !== a ||
+          unit(live)!==unit(o) || live.stage !== a ||
           live.escalated !== !!o.escalated ||
           JSON.stringify(live.accounts) !== JSON.stringify(o.accounts) ||
           JSON.stringify(policy(live)) !== JSON.stringify(policy(o)) ||
@@ -627,7 +677,7 @@ $("next").onclick = async () => {
       await signStep(o, s, log, save, false, activeAccount);
       if (o.stage > 0) {
         const live = await readOrder(o.contract);
-        if (live.stage !== o.stage)
+        if (live.stage !== o.stage || unit(live)!==unit(o))
           throw Error("Ledger update pending. Refresh from Stellar.");
         merge(live);
       }
@@ -657,7 +707,8 @@ $("export").onclick = () => withReport(() => {
         JSON.stringify(
           {
             order: o,
-            units: "hundredths of test XLM",
+            units: "hundredths of test "+unit(o),
+            tokenContract: tokenId(StellarSdk,o),
             inspection: o.stage < 2 || (o.escalated && !o.inspected) ? null : s,
             final:
               o.stage === 5
@@ -751,6 +802,7 @@ function merge(data) {
     if (old.ledger > data.ledger)
       throw Error("Stale response. Please refresh again.");
     const { ref, events } = old;
+    if (old.trial) data.trial=true;
     o = data;
     o.ref = ref;
     o.events = events;
@@ -858,7 +910,7 @@ function lotChart(s) {
           .join("") +
         "</div><span>" +
         fmt(net) +
-        " XLM</span></div><small>Discount " +
+        " "+unit(o)+"</span></div><small>Discount " +
         fmt(amounts[1]) +
         " · Other refund " +
         fmt(amounts[2]) +
@@ -880,7 +932,8 @@ function tile(label, value) {
 }
 function dashboard() {
   const source = $("source").value;
-  const list = records.filter((r) => r.mode === source);
+  const currency=$("currency").value;
+  const list = records.filter((r) => r.mode === source && (r.asset===undefined?"XLM":r.asset)===currency);
   const counts = [0, 0, 0, 0],
     totals = [0, 0, 0];
   let invalid = 0;
@@ -909,7 +962,7 @@ function dashboard() {
     " Drafts excluded from totals." +
     (invalid ? " Incomplete entries excluded: " + invalid : "");
   $("metrics").innerHTML =
-    tile("Funded · XLM", fmt(sum)) +
+    tile("Funded · "+currency, fmt(sum)) +
     tile("Paid to suppliers", fmt(totals[0])) +
     tile("Still in escrow", fmt(totals[2]));
   const colors = ["#18ac87", "#84a8e8", "#f9bb63"];
@@ -971,7 +1024,7 @@ function dashboard() {
       labels[r.stage] +
       "</span><span>" +
       value +
-      (value === "Check order" ? "" : " XLM") +
+      (value === "Check order" ? "" : " "+unit(r)) +
       "</span>";
     el.onclick = () => {
       o = r;
@@ -990,10 +1043,13 @@ function dashboard() {
     } else $("register").append("Create an order or change the filter.");
   }
 }
+$("currency").onchange = dashboard;
 $("source").onchange = dashboard;
 $("find").oninput = dashboard;
 $("create").onclick = () => {
   $("new").click();
+  o.asset=$("currency").value;
+  render();
   location.hash = "orders";
 };
 $("import").onclick = () => {
@@ -1082,7 +1138,7 @@ $("verify").onclick = async () => {
       "Checking deployed code, participants and balances…";
     const live = await readOrder(archived.contract);
     if (
-      live.stage !== 5 ||
+      unit(live) !== "XLM" || live.stage !== 5 ||
       JSON.stringify(live.balances) !== JSON.stringify(archived.closed) ||
       JSON.stringify(live.accounts) !== JSON.stringify(archived.accounts)
     )
@@ -1097,6 +1153,12 @@ $("verify").onclick = async () => {
   } finally {
     $("verify").disabled = false;
   }
+};
+$("walletProof").onclick = () => {
+  $("source").value = "wallet";
+  $("currency").value = "XLM";
+  location.hash = "orders";
+  loadShared("CDBRF5GSYQ76GK2N7QSPXPNJEVJMBZ43TD2JLBJQPINOIBOCIR2UOOFF");
 };
 $("viewLive").onclick = () => {
   $("source").value = "wallet";

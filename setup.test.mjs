@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import * as S from '@stellar/stellar-sdk';
+import fs from 'node:fs';
+import test from 'node:test';
+test('only a reviewed testnet USDC trustline may be submitted',async()=>{
+ const key=S.Keypair.random(), k=key.publicKey();
+ let current=k,existing=false,count=0,net=S.Networks.PUBLIC;
+ const nodes={'#check':{},'#sign':{},'#status':{}};
+ globalThis.document={querySelector:id=>nodes[id]};
+ globalThis.window=globalThis;
+ globalThis.StellarSdk=S;
+ globalThis.freighterApi={isConnected:async()=>({isConnected:true}),requestAccess:async()=>({address:current}),getNetwork:async()=>({networkPassphrase:net}),signTransaction:async x=>{
+   const tx=S.TransactionBuilder.fromXDR(x,net);
+   tx.sign(key);return {signedTxXdr:tx.toXDR()};
+ }};
+ globalThis.fetch=async(url,options)=>{
+   if(!options.method)return Response.json({sequence:"55",account_id:k,balances:existing?[{asset_code:"USDC",asset_issuer:"GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",is_authorized:true}]:[]});
+   const tx=S.TransactionBuilder.fromXDR(options.body.get('tx'),net);
+   assert.equal(tx.operations.length,1);
+   const op=tx.operations[0];
+   assert.equal(op.type,"changeTrust");
+   assert.equal(op.line.code,"USDC");
+   assert.equal(op.line.issuer,"GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5");
+   assert.equal(Number(op.limit),100);
+   assert.equal(tx.source,k);
+   assert.equal(tx.fee,"100");
+   count++;
+   return Response.json({successful:true,hash:"mock"});
+ };
+ await import('./dist/setup.js');
+ const check=nodes['#check'],sign=nodes['#sign'];
+ await check.onclick();assert.equal(sign.hidden,true);
+ net=S.Networks.TESTNET;
+ await check.onclick();assert.equal(sign.hidden,false);
+ current=S.Keypair.random().publicKey();
+ await sign.onclick();assert.equal(count,0);
+ current=k;
+ await check.onclick();await sign.onclick();
+ assert.equal(count,1,nodes['#status'].textContent);
+ existing=true;await check.onclick();assert.equal(sign.hidden,true);
+});

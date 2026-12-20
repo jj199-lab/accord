@@ -1,6 +1,32 @@
-# ACCORD 0.7 · Procurement settlement on Stellar
+# ACCORD 0.8 · Procurement settlement on Stellar
 
-A buyer funds one purchase order, the supplier invoices it, the receiving team reports each lot and the supplier confirms the split. Only disputed units need arbitration. This testnet prototype uses synthetic data and native test XLM.
+A hospital orders gloves. The shipment arrives with only 90 days of shelf life remaining. Should the supplier receive full payment?
+
+In this illustrative order, both sides agreed to 65% at 90 days. On 4,500 of accepted goods the supplier gets 2,925 and the buyer gets 1,575 back. Only contested units remain in escrow after confirmation. People attest to the delivery. Soroban enforces their agreed calculation.
+
+[Open ACCORD](https://accord-stellar-desk.hummingchinchilla8.chatgpt.site/#orders) · [Verify a settlement](https://accord-stellar-desk.hummingchinchilla8.chatgpt.site/#proof)
+
+## Three-account wallet run
+
+On December 20, 2026, the buyer, supplier and arbitrator completed seven transactions using Varial on Stellar Testnet. The buyer funded 10 test XLM. Confirmation released 9 XLM before arbitration, leaving only 1 XLM in dispute. The final split was 5.50 to the supplier and 4.50 to the buyer. The contract closed with zero held. The network records the three source accounts. The wallet interface was observed during the test.
+
+[Settlement receipt and transaction links](ACCORD-testnet-receipt.md) · [Machine-readable evidence](ACCORD-testnet-evidence.json)
+
+## Testnet assets in 0.8
+
+Open Orders and click **10 USDC trial** to make a fresh wallet draft. Connect the buyer, enter the supplier and arbitrator public addresses and click **Check accounts**. This reads public account details from Stellar Horizon without requesting a signature. Follow the instructions in each stage. Record the contract ID after funding. The wallet path reloads data from Stellar, so enter the actual inspection values and award when prompted. For an offline rehearsal, switch Execution to Local review before funding.
+
+Choose **Settlement asset** on a new order. Local review works without a wallet for both assets. The dashboard separates currencies. XLM is the default for legacy records and the only asset for the disposable replay. The hosted demo supports both assets.
+
+For a wallet order, fund three separate testnet accounts with [test XLM](https://lab.stellar.org/account/fund) for fees and reserves. Use [Enable test USDC](https://accord-stellar-desk.hummingchinchilla8.chatgpt.site/setup.html) with each of the buyer and supplier wallets to add a USDC trustline to the exact issuer below. Use the [Circle faucet](https://faucet.circle.com) on Stellar Testnet to fund the buyer. Use only public addresses. These assets have no monetary value.
+
+- [Stellar setup reference](https://developers.stellar.org/docs/build/agentic-payments/x402/quickstart-guide)
+- Test issuer `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`
+- Stellar asset contract `CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA`
+
+Use Testnet wallets and repeat the manual test below with USDC selected and 10 test USDC available. The app checks the trustlines and available buyer balance via Horizon before funding. Keep both trustlines authorized with enough receiving capacity until closure. These conditions can change after funding and block payouts. XLM fees are outside the settlement amounts. This release does not total actual network fees.
+
+The existing Soroban contract accepts token addresses. The two-asset restriction is enforced by this client and its recovery checks. The Wasm is unchanged. Run `node check-assets.mjs` to read the token instance and recover both archived XLM orders. The USDC envelope test inspects the unsigned transaction using mocked services. A completed USDC wallet settlement is still pending.
 
 ## How to run
 
@@ -41,7 +67,7 @@ Without edits the original 8,700 / 700 / 600 example remains available. The last
 
 On Orders, connect Varial and check the displayed role and next signer. Choose Switch account, select a different account in Varial and click Use selected account. Disconnect ends the ACCORD session and requests removal of wallet access. Saved orders and participant addresses remain on this browser. Reconnect before signing.
 
-Choose Testnet wallets before funding. Use three distinct funded test accounts in a compatible Varial extension with testnet selected. Connect as buyer and enter the supplier and arbitrator public keys. Start with a small new order so funds cover fees and reserves. Review each prompt. The buyer signs upload, deployment and funding. Switch the selected extension account in this same browser to the supplier for invoicing, buyer for inspection, supplier for confirmation, then arbitrator if required. The contract enforces authorization. Alternatively copy the contract ID after funding. Each participant can run v0.7 independently on their own device and use Open Stellar order to load that ID. Use Refresh from Stellar after each handoff. Refresh replaces unsent edits. Buyer, Supplier and Arbitrator tabs filter the local action queue. They do not confer authority. Browser history, the friendly order reference and unsubmitted inputs do not sync. Before inspection any displayed quantities and dates are proposed defaults. A recovered short-dated lot does not identify separate damage counts. The wallet route was exercised with mock extension and mock RPC, not a real extension. Network errors or closing the tab mid-signature can leave local state out of sync. Keep the contract ID and check pending hashes before retrying.
+Choose Testnet wallets before funding. Use three distinct funded test accounts in a compatible Varial extension with testnet selected. Connect as buyer and enter the supplier and arbitrator public keys. Start with a small new order so funds cover fees and reserves. Review each prompt. The buyer signs upload, deployment and funding. Switch the selected extension account in this same browser to the supplier for invoicing, buyer for inspection, supplier for confirmation, then arbitrator if required. The contract enforces authorization. Alternatively copy the contract ID after funding. Each participant can run v0.8 independently on their own device and use Open Stellar order to load that ID. Use Refresh from Stellar after each handoff. Refresh replaces unsent edits. Buyer, Supplier and Arbitrator tabs filter the local action queue. They do not confer authority. Browser history, the friendly order reference and unsubmitted inputs do not sync. Before inspection any displayed quantities and dates are proposed defaults. A recovered short-dated lot does not identify separate damage counts. The automated wallet tests use mocks. The linked three-account XLM run used real testnet transactions. Network errors or closing the tab mid-signature can leave local state out of sync. Keep the contract ID and check pending hashes before retrying.
 
 ## Verification and development
 
@@ -60,7 +86,7 @@ npm test runs local model and mocked wallet tests. npm run testnet runs the stan
 
 ## Scope and invariants
 
-One contract per order, 1–24 lots. Browser limit 10,000 test XLM and two decimal places. Contract amounts use checked integer token base units. At every transition paid + refunded + held equals funded. Invoice amount must match the total. Report tuples contain accepted, rejected, disputed subset and expiry as a UTC epoch day. Missing units are the ordered remainder. The contract refuses positive accepted units if the declared expiry day minus the inspection ledger day falls below the order minimum. The client calculates rejections using UTC and the supplier signs the exact report. Physical dates, damage and delivery are human attestations. No manufacturer verification, real bank transfers or independent invoice document matching is provided.
+One contract per order, 1–24 lots. Browser limit 10,000 units of the selected asset and two decimal places. Contract amounts use checked integer token base units. At every transition paid + refunded + held equals funded. Invoice amount must match the total. Report tuples contain accepted, rejected, disputed subset and expiry as a UTC epoch day. Missing units are the ordered remainder. The contract refuses positive accepted units if the declared expiry day minus the inspection ledger day falls below the order minimum. The client calculates rejections using UTC and the supplier signs the exact report. Physical dates, damage and delivery are human attestations. No manufacturer verification, real bank transfers or independent invoice document matching is provided.
 
 The arbitrator can resolve a hold. After seven days an unconfirmed order can be escalated for full arbitration. Refresh to display the escalation control. The contract also supports mutual settlement of held funds when buyer and supplier both authorize. This requires separate multi-party signing tooling. Read REVIEW.md for limitations. Testnet only. Do not enter secrets, patient data or real procurement records.
 
@@ -80,7 +106,7 @@ Run npm run signing-check to create a fresh testnet order using temporary in-pro
 
 ## Release 0.7
 
-See [the review](ACCORD-v0.7-review.md) for evidence and limitations. Use npm start to test this version. The hosted link above serves the 0.7 release with wallet connection feedback. The final wallet report controls now require a working Stellar connection. Refresh the order if the live record differs. The Soroban contract and storage key are unchanged.
+See [the review](ACCORD-v0.7-review.md) for evidence and limitations. Use npm start to test this version. The final wallet report controls now require a working Stellar connection. Refresh the order if the live record differs. The Soroban contract and storage key are unchanged.
 
 ## Manual wallet acceptance test
 

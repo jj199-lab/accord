@@ -41,6 +41,7 @@ export function policy(o) {
   return [m, ...values];
 }
 export function calc(o, day = today()) {
+  unit(o);
   const int = (v, max, min = 0) =>
     Number.isSafeInteger(v) && v >= min && v <= max;
   if (
@@ -92,7 +93,7 @@ export function calc(o, day = today()) {
     },
   );
   if (total > 1000000)
-    throw Error("Testnet demo limit is 10,000 XLM per order.");
+    throw Error("Testnet demo limit is 10,000 units per order.");
   return {
     total,
     paid,
@@ -110,7 +111,7 @@ export function validate(o) {
   return s;
 }
 
-// All amounts are integer hundredths of test XLM.
+// All amounts are integer hundredths of the selected asset.
 export function reconcile(
   order,
   raw = calc(order, order.inspected ?? today()),
@@ -154,7 +155,7 @@ export function reconcile(
 // Local references and activity notes are deliberately excluded.
 export function checkFinal(cached, live) {
   const fields = o => [
-    o.contract, o.accounts, policy(o), o.inspected, !!o.escalated,
+    unit(o), o.contract, o.accounts, policy(o), o.inspected, !!o.escalated,
     o.rows.map(r => [r.sku,r.q,r.p]),
     o.inspected ? calc(o,o.inspected).report : null,
     o.award, reconcile(o)
@@ -163,4 +164,20 @@ export function checkFinal(cached, live) {
       !Number.isSafeInteger(live.ledger) || live.ledger < cached.ledger ||
       JSON.stringify(fields(cached)) !== JSON.stringify(fields(live)))
     throw Error("Settlement differs from Stellar. Refresh before exporting.");
+}
+
+// Old ACCORD records predate asset selection and always used native XLM.
+export const issuer = "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5";
+export function unit(order) {
+  const code = order.asset === undefined ? "XLM" : order.asset;
+  if (code !== "XLM" && code !== "USDC") throw Error("Unsupported testnet asset.");
+  return code;
+}
+export function tokenId(S, order) {
+  const token = unit(order) === "XLM" ? S.Asset.native() : new S.Asset("USDC",issuer);
+  return token.contractId(S.Networks.TESTNET);
+}
+export function identify(S, id) {
+  for (const asset of ["XLM","USDC"]) if (tokenId(S,{asset})===id) return asset;
+  throw Error("Unrecognized testnet token contract.");
 }

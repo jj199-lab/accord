@@ -1,10 +1,10 @@
-# ACCORD 0.9 · Procurement settlement on Stellar
+# ACCORD 1.0 · Procurement settlement on Stellar
 
 A hospital orders gloves. The shipment arrives with only 90 days of shelf life remaining. Should the supplier receive full payment?
 
 In this illustrative order, both sides agreed to 65% at 90 days. On 4,500 of accepted goods the supplier gets 2,925 and the buyer gets 1,575 back. Only contested units remain in escrow after confirmation. People attest to the delivery. Soroban enforces their agreed calculation.
 
-[Open ACCORD](https://accord-stellar-desk.hummingchinchilla8.chatgpt.site/#orders) · [Verify a settlement](https://accord-stellar-desk.hummingchinchilla8.chatgpt.site/#proof)
+[Open ACCORD](https://accord-stellar-desk.hummingchinchilla8.chatgpt.site/) · [Verify a settlement](https://accord-stellar-desk.hummingchinchilla8.chatgpt.site/#proof)
 
 ## Three-account wallet run · USDC
 
@@ -32,9 +32,9 @@ On December 20, 2026, the buyer, supplier and arbitrator completed seven transac
 
 ## Testnet assets in 0.8
 
-Open Orders and click **10 USDC trial** to make a fresh wallet draft. Connect the buyer, enter the supplier and arbitrator public addresses and click **Check accounts**. This reads public account details from Stellar Horizon without requesting a signature. Follow the instructions in each stage. Record the contract ID after funding. The wallet path reloads data from Stellar, so enter the actual inspection values and award when prompted. For an offline rehearsal, switch Execution to Local review before funding.
+Open Orders and click **10 USDC trial** to make a fresh wallet draft. Connect the buyer, enter the supplier and arbitrator public addresses and click **Check accounts**. This reads public account details from Stellar Horizon without requesting a signature. Follow the instructions in each stage. Record the contract ID after funding. The wallet path reloads data from Stellar, so enter the actual inspection values and award when prompted. For an offline rehearsal, switch Order mode to Practice without a wallet before funding.
 
-Choose **Settlement asset** on a new order. Local review works without a wallet for both assets. The dashboard separates currencies. XLM is the default for legacy records and the only asset for the disposable replay. The hosted demo supports both assets.
+Choose **Settlement asset** on a new order. Practice without a wallet works without a wallet for both assets. The dashboard separates currencies. XLM is the default for legacy records and the only asset for the disposable replay. The hosted demo supports both assets.
 
 For a wallet order, fund three separate testnet accounts with [test XLM](https://lab.stellar.org/account/fund) for fees and reserves. Use [Enable test USDC](https://accord-stellar-desk.hummingchinchilla8.chatgpt.site/setup.html) with each of the buyer and supplier wallets to add a USDC trustline to the exact issuer below. Use the [Circle faucet](https://faucet.circle.com) on Stellar Testnet to fund the buyer. Use only public addresses. These assets have no monetary value.
 
@@ -73,7 +73,7 @@ Enable Graduated pricing before funding. The default minimum is 90 days. At 90 d
 
 ### Three-minute walkthrough
 
-1. Choose Open dashboard, then Orders and PO-1048. Keep Local review selected. Fund PO-1048 and issue the invoice. These steps only simulate role changes.
+1. Choose Open dashboard, then Orders and PO-1048. Keep Practice without a wallet selected. Fund PO-1048 and issue the invoice. These steps only simulate role changes.
 2. At inspection, change the Gauze expiry to a date less than 90 days away and set its disputed units to 20. Of 200 ordered, 190 arrived and all 190 now fail inspection. The 10 damaged units are already included in that rejection. Another 10 are missing.
 3. Submit and confirm. Of 10,000 test XLM the supplier gets 6,900, the buyer gets 2,300 and 800 stays in escrow. Award 450 to the supplier. The final amounts are 7,350 and 2,650.
 4. Select Run this order on testnet. The server creates three fresh disposable test accounts, uploads the bundled Wasm, deploys, funds and executes the edited order. It checks the contract's returned accounting and simulates a duplicate resolution. Open transaction links in the history. Allow several minutes. No private keys are saved. A failed run cannot be resumed, and a new run creates a new instance. If time changes the eligible lots, repeat inspection in a new order.

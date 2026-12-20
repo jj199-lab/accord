@@ -11,7 +11,7 @@ const files = new Map(
     "model.mjs",
     "wallet.mjs",
     "style.css",
-    "studio.css",
+    "studio.css","preview.png",
     "accord.wasm",
     "evidence.json",
   ].map((n) => ["/" + n, n]),
@@ -47,7 +47,7 @@ http
     if (req.method === "GET" && files.has(req.url)) {
       res.setHeader(
         "Content-Type",
-        req.url.endsWith(".css")
+        req.url.endsWith(".png") ? "image/png" : req.url.endsWith(".css")
           ? "text/css"
           : req.url.endsWith(".wasm")
             ? "application/wasm"

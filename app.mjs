@@ -237,7 +237,7 @@ function render() {
     "Use one lot ID per batch. Prices are in test " + unit(o) + ". " +
       (o.mode === "wallet"
         ? "Use three distinct funded test accounts. Varial asks the buyer to approve upload, deployment and funding separately. Check the testnet and each amount before signing."
-        : "Local review moves no tokens."),
+        : "Practice mode moves no tokens."),
     "Check the full order amount and shelf-life requirement before invoicing.",
     "Enter delivered quantities and labelled expiry dates. Disputes are a subset of rejected units.",
     "Review the exact split. Confirmation releases accepted and uncontested amounts.",
@@ -426,17 +426,13 @@ function update() {
           "</b></div>",
       )
       .join("");
-    $("bar").innerHTML = nums
-      .slice(1)
-      .map(
-        (v, i) =>
-          '<span style="width:' +
-          (v * 100) / s.total +
-          "%;background:" +
-          colors[i + 1] +
-          '"></span>',
-      )
-      .join("");
+    const bar=$("bar");
+    if(bar.children.length!==3)bar.innerHTML="<span></span><span></span><span></span>";
+    nums.slice(1).forEach((v,i)=>{
+      const segment=bar.children[i];
+      segment.style.background=colors[i+1];
+      segment.style.width=(v*100/s.total)+"%";
+    });
     if (a === 2 || a === 3)
       $("status").textContent = "Proposed split · " + labels[a];
   } catch (e) {
@@ -845,7 +841,7 @@ $("open").onclick = () => {
 $("fetchOrder").onclick = () => loadShared($("cid").value.trim());
 $("sync").onclick = () => loadShared(o.contract);
 $("example").onclick = async () =>
-  loadShared((await (await fetch("/evidence.json")).json()).contract);
+  loadShared((await (await fetch("/evidence.json",{signal:AbortSignal.timeout(8000)})).json()).contract);
 $("copy").onclick = async () => {
   try {
     await navigator.clipboard.writeText(o.contract);
@@ -1099,7 +1095,7 @@ function route() {
 let archived;
 async function evidence() {
   try {
-    archived ??= await (await fetch("/evidence.json")).json();
+    archived ??= await (await fetch("/evidence.json",{signal:AbortSignal.timeout(8000)})).json();
     const [paid, refund, held] = archived.closed;
     $("proofBody").innerHTML =
       "<code>" +
@@ -1128,7 +1124,7 @@ async function evidence() {
     $("proofNote").textContent =
       "Archived example · 10,000 test XLM. Check the current contract state to compare.";
   } catch {
-    $("proofNote").textContent = "Archived example unavailable.";
+    $("proofNote").textContent = "Archived split · 7,165 XLM paid · 2,835 refunded · 0 held. Timeline unavailable. Use the wallet receipts above.";
   }
 }
 $("verify").onclick = async () => {
@@ -1136,6 +1132,7 @@ $("verify").onclick = async () => {
   $("viewLive").hidden = true;
   try {
     if (!archived) await evidence();
+    if(!archived)return;
     $("proofNote").textContent =
       "Checking deployed code, participants and balances…";
     const live = await readOrder(archived.contract);
@@ -1184,46 +1181,62 @@ function theme(dark) {
 theme(localStorage.getItem("accord.theme") === "dark");
 $("theme").onclick = () =>
   theme(document.documentElement.dataset.theme !== "dark");
-const dial = () => {
-  const d = Number($("daysLeft").value),
-    rate = d < 90 ? 0 : d < 120 ? 65 : d < 180 ? 85 : 100;
-  $("daysLabel").textContent = d + " days";
-  $("pct").textContent = rate + "%";
-  $("quoted").textContent =
-    ((4500 * rate) / 100).toLocaleString("en-US") + " XLM";
-  $("bandNote").textContent = rate
-    ? "At " +
-      d +
-      " days, the sample policy pays " +
-      rate +
-      "% of the accepted lot value."
-    : "Below 90 days, the entire lot fails the sample shelf-life requirement.";
-  $("needle").setAttribute(
-    "transform",
-    "rotate(" + (d * 0.75 - 90) + " 200 200)",
-  );
-  $("ticks").innerHTML = Array.from(
-    { length: 97 },
-    (_, i) =>
-      '<path transform="rotate(' +
-      (i * 1.875 - 90) +
-      ' 200 200)" d="M200 30v' +
-      (i % 12 ? 25 : 33) +
-      '" stroke="' +
-      (i < 36
-        ? "#ffab75"
-        : i < 48
-          ? "#ffdd8b"
-          : i < 72
-            ? "#6ed6dc"
-            : "#8cfaca") +
-      '" stroke-width="3" opacity="' +
-      (i * 2.5 <= d ? 1 : 0.23) +
-      '"/>',
-  ).join("");
+let frame=-1, timer;
+const scenes=[
+ ["1 / Agree","Both parties set the price at 1 USDC per box. The buyer funds escrow."],
+ ["2 / Inspect","Nine boxes arrive. One is damaged and disputed. Eight qualify at the agreed rate."],
+ ["3 / Confirm","The supplier confirms. One missing box and the shelf-life discount go back to the buyer."],
+ ["4 / Arbitrate","The arbitrator awards 0.30 to the supplier and 0.70 to the buyer from the held USDC."],
+ ["5 / Settled","All 10 USDC accounted for. See the separate recorded testnet order below."]];
+const draw=()=>{
+ const d=+$("daysLeft").value, rate=d<90?0:d<120?65:d<180?85:100;
+ $("storyDays").textContent=d;
+ $("daysLabel").textContent=d+" days";
+ $("pct").textContent=rate+"%";
+ const values=frame===0||frame===1?[0,0,1000]:frame>=3?[8*rate+30,970-8*rate,0]:[8*rate,900-8*rate,100];
+ $("demoStep").textContent=scenes[frame]?.[0]||"After confirmation";
+ $("narrate").textContent=scenes[frame]?.[1]|| (rate?"Eight boxes paid at "+rate+"%. One missing, one disputed.":"All delivered boxes fall below the minimum. One remains disputed.");
+ document.querySelectorAll("#flow i").forEach((el,i)=>el.style.width=values[i]/10+"%");
+ document.querySelectorAll(".amounts b").forEach((el,i)=>{
+   cancelAnimationFrame(el.anim);
+   const start=performance.now(),from=Number(el.textContent),to=values[i]/100;
+   function tick(now){
+     const k=matchMedia("(prefers-reduced-motion: reduce)").matches?1:Math.min(1,(now-start)/350);
+     el.textContent=(from+(to-from)*k).toFixed(2);
+     if(k<1)el.anim=requestAnimationFrame(tick);
+   }
+   tick(start);
+ });
+ $("advance").hidden=frame<0||frame===4;
+ $("play").textContent=timer?"Pause demo":frame===4?"Replay demo":frame<0?"Run the demo":"Resume demo";
 };
-$("daysLeft").oninput = dial;
-dial();
+function pauseDemo(){clearInterval(timer);timer=null;}
+function advance(){frame++;if(frame===4)pauseDemo();draw();}
+$("advance").onclick=()=>{pauseDemo();advance()};
+$("play").onclick=()=>{
+ if(timer)pauseDemo();
+ else{
+   if(frame===4||frame<0){frame=0;$("daysLeft").value=100;}
+   timer=setInterval(advance,4200);
+   if(innerWidth<850)$("play").scrollIntoView({block:"start"});
+ }
+ draw();
+};
+$("daysLeft").oninput=()=>{pauseDemo();frame=-1;draw()};
+window.addEventListener("hashchange",()=>{pauseDemo();draw()});
+const rolesDemo=[...document.querySelectorAll("#partiesDemo button")];
+rolesDemo.forEach((btn,i)=>btn.onclick=()=>{
+ rolesDemo.forEach(b=>b.setAttribute("aria-pressed",String(b===btn)));
+ $("authority").textContent=[
+ "The hospital funds 10 USDC and signs the inspection. It can attach photos and flag damage. The buyer cannot release its own refund.",
+ "The supplier invoices the order and signs the proposed split. Counter-evidence can accompany confirmation. It cannot reopen the agreed payments or freeze additional funds.",
+ "The account chosen when the order was funded can divide only what remains in escrow between buyer and supplier. Here that’s 1 USDC. If an unconfirmed order escalates after seven days, the entire balance can be at stake. The arbitrator cannot pay themselves. Both parties can also jointly settle through the contract."
+ ][i];
+});
+rolesDemo[0].click();
+$("certificate").onclick=()=>$("receipt").showModal();
+draw();
+$("paper").onclick=()=>window.print();
 window.onhashchange = route;
 route();
 $("pdf").onclick = () => withReport(async () => {
